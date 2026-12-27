@@ -15,24 +15,61 @@
     <link rel="icon" href="/img/ikon.svg" type="image/svg+xml" />
   </head>
   <body>
-    <main id="app">
-      <header>
-        <h1>VENGETIND <span>UTEN TAU</span></h1>
-        <p>Store Venjetinden, 1852 moh. Et klatrespill i nettleseren.</p>
+    <div class="app" data-fase="start" data-pumpe="rolig" data-tastatur="nede" data-visning="2d">
+      <div class="fjell" aria-hidden="true">
+        <img src="/img/silhuett-nord.svg" width="760" height="470" alt="" style="object-fit: cover; object-position: 52% 40%" />
+      </div>
+      <header class="hud" hidden>
+        <p class="hud-moh"><span>526</span> moh</p>
+        <div class="hud-pumpe" role="meter" aria-label="Pump" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="hud-pumpe-fyll"></span></div>
+        <p class="hud-uvaer"></p>
       </header>
-      <img
-        class="silhuett"
-        src="/img/silhuett-nord.svg"
-        width="760"
-        height="470"
-        alt="Silhuett av Store Venjetinden sett fra nord"
-      />
-      <footer>
-        <p class="status">Turen er ikke åpnet ennå. Kom tilbake snart.</p>
-        <p>Spill, ikke førerbok. Ikke klatre uten tau på ordentlig.</p>
-        <p>Terrengdata © Kartverket</p>
-      </footer>
-    </main>
+      <section class="skjerm" data-skjerm="start">
+        <h1 class="tittel">VENGETIND <span>UTEN TAU</span></h1>
+        <p class="undertekst"></p>
+        <button class="knapp" type="button" data-variant="primar" data-handling="start" disabled></button>
+        <footer class="bunntekst"></footer>
+      </section>
+      <section class="skjerm" data-skjerm="klatring" hidden>
+        <div class="panel">
+          <p class="melding"></p>
+          <p class="replikk"></p>
+          <p class="hint"></p>
+          <div class="grep-rad" role="group">
+            <button class="grep" type="button" data-grep="jugg" data-indeks="0" data-handling="velg-grep"><span class="grep-form" aria-hidden="true"></span><span class="grep-navn"></span><span class="grep-steg"></span><span class="grep-kategori"></span></button>
+            <button class="grep" type="button" data-grep="list" data-indeks="1" data-handling="velg-grep"><span class="grep-form" aria-hidden="true"></span><span class="grep-navn"></span><span class="grep-steg"></span><span class="grep-kategori"></span></button>
+            <button class="grep" type="button" data-grep="mikro" data-indeks="2" data-handling="velg-grep"><span class="grep-form" aria-hidden="true"></span><span class="grep-navn"></span><span class="grep-steg"></span><span class="grep-kategori"></span></button>
+          </div>
+          <p class="sporsmal" id="sporsmal" data-sporsmal-id=""></p>
+          <form class="svarskjema" novalidate>
+            <input class="svarfelt" type="text" aria-labelledby="sporsmal" maxlength="60" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" tabindex="-1" />
+            <button class="knapp" type="submit" data-variant="primar" data-handling="svar" tabindex="-1"></button>
+            <button class="knapp" data-variant="stille" type="button" data-handling="bytt-grep" tabindex="-1"></button>
+          </form>
+        </div>
+      </section>
+      <section class="skjerm" data-skjerm="hylle" hidden>
+        <div class="hylle">
+          <h2></h2>
+          <p class="replikk"></p>
+          <p class="hylle-innsats"></p>
+          <p class="hint"></p>
+          <div class="hylle-valg"></div>
+        </div>
+      </section>
+      <section class="skjerm" data-skjerm="resultat" hidden>
+        <div class="resultat">
+          <h2></h2>
+          <p class="resultat-moh"></p>
+          <p class="replikk"></p>
+          <dl class="resultat-tall"></dl>
+          <button class="knapp" type="button" data-variant="primar" data-handling="igjen"></button>
+          <ol class="resultat-liste"></ol>
+        </div>
+      </section>
+      <div class="pause" hidden></div>
+      <p class="kun-skjermleser" aria-live="polite"></p>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

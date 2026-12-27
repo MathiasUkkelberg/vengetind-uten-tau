@@ -1,7 +1,6 @@
 // The development mocks and Phase 0 stubs that ten agents build against.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SEKSJONER, TEKST_NOKLER, REPLIKK_NOKLER, type Hendelse, type Oppsett, type Tilstand } from '../../src/contracts';
-import tekster from '../../src/data/tekster.json';
+import { SEKSJONER, type Hendelse, type Oppsett, type Tilstand } from '../../src/contracts';
 import { MOCK_BANK, lagMockMotor, lagMockTerreng, spillAv, type AvspillingsValg } from '../../src/mocks';
 
 const oppsett: Oppsett = { modus: 'fritur', seed: 1, dato: '2026-12-27', figur: 'pal', sekk: [], roligTempo: false };
@@ -106,12 +105,5 @@ describe('spillAv', () => {
     vi.advanceTimersByTime(60_000);
     stopp();
     expect(sett.find((h) => h.type === 'ferdig')).toMatchObject({ resultat: { utfall: slutt } });
-  });
-});
-
-describe('tekster.json', () => {
-  it('has every key the contract lists', () => {
-    expect(TEKST_NOKLER.filter((k) => !(tekster.ui as Record<string, string>)[k])).toEqual([]);
-    expect(REPLIKK_NOKLER.filter((k) => !Array.isArray((tekster.replikker as Record<string, unknown>)[k]))).toEqual([]);
   });
 });

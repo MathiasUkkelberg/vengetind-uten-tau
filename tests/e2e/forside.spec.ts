@@ -2,44 +2,41 @@ import { gzipSync } from 'node:zlib';
 import AxeBuilder from '@axe-core/playwright';
 import thresholds from '../../scripts/thresholds.json' with { type: 'json' };
 import { expect, test } from './fixtures';
+import { Klatrer, aapne, knapp, send, skud, tull, velg } from './hjelper';
 
-const screens = process.env.VUT_SCREENS ?? 'test-results/screens';
-const prefix = process.env.VUT_URL ? 'live-' : '';
-
-test('@forside first page shows what it must', async ({ page }, info) => {
+test('@forside start screen shows what it must', async ({ page }, info) => {
   const response = await page.goto('./', { waitUntil: 'networkidle' });
   expect(response?.status()).toBe(200);
   await expect(page).toHaveTitle('VENGETIND UTEN TAU');
   await expect(page.locator('html')).toHaveAttribute('lang', 'nb');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/VENGETIND\s*UTEN TAU/);
-  await expect(page.getByText('Spill, ikke førerbok. Ikke klatre uten tau på ordentlig.')).toBeVisible();
-  await expect(page.getByText('Terrengdata © Kartverket')).toBeVisible();
+  // Required wording (CLAUDE.md §7 and the Kartverket licence), so here the text itself is the thing tested.
+  await expect(page.locator('.bunntekst')).toContainText('Spill, ikke førerbok. Ikke klatre uten tau på ordentlig.');
+  await expect(page.locator('.bunntekst')).toContainText('Terrengdata © Kartverket');
+  await expect(knapp(page, 'start')).toBeVisible();
+  await expect(knapp(page, 'start')).toBeInViewport({ ratio: 1 });
 
-  const skyline = page.getByRole('img', { name: /Venjetinden/ });
-  await expect(skyline).toBeVisible();
-  expect(await skyline.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+  const mountain = page.locator('.fjell svg, .fjell canvas').first();
+  await expect(mountain).toBeVisible();
+  const box = await mountain.boundingBox();
+  expect(box!.width).toBeGreaterThan(200);
+  expect(box!.height).toBeGreaterThan(100);
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => [...document.fonts].some((f) => f.status === 'loaded'))).toBe(true);
-
-  await page.screenshot({ path: `${screens}/${prefix}forside-${info.project.name}.png` });
+  await skud(page, info, 'start');
 });
 
 test('@forside fits from 320 px and in landscape', async ({ page }) => {
-  await page.goto('./');
+  await aapne(page);
   for (const size of [page.viewportSize()!, { width: 320, height: 568 }, { width: 667, height: 375 }]) {
     await page.setViewportSize(size);
     // Compare with the size we asked for: a phone browser widens innerWidth to fit overflowing content.
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(width, `horizontal overflow at ${size.width}x${size.height}`).toBeLessThanOrEqual(size.width);
+    await knapp(page, 'start').scrollIntoViewIfNeeded();
+    await expect(knapp(page, 'start')).toBeInViewport();
   }
-});
-
-test('@forside has no serious accessibility violations', async ({ page }) => {
-  await page.goto('./', { waitUntil: 'networkidle' });
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  const bad = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
 });
 
 test('@forside first load stays inside the transfer budget', async ({ page }) => {
@@ -70,10 +67,43 @@ test('@forside is usable quickly on simulated 4G', async ({ page, browserName })
     uploadThroughput: (net.uploadKbps * 1000) / 8,
   });
   const started = Date.now();
-  await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByRole('img', { name: /Venjetinden/ })).toHaveJSProperty('complete', true);
+  await page.goto('./', { waitUntil: 'commit' });
+  await expect(knapp(page, 'start')).toBeEnabled();
+  await expect(page.locator('.fjell svg, .fjell canvas').first()).toBeVisible();
   const ms = Date.now() - started;
   console.log(`usable after ${ms} ms (limit ${net.usableMs})`);
   expect(ms).toBeLessThanOrEqual(net.usableMs);
+});
+
+test('@forside has no serious accessibility violations on any screen', async ({ page }) => {
+  const serious = async (where: string) => {
+    // Judge the screen as the player reads it, not halfway through a 150 ms colour transition.
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+          .map((a) => a.finished.catch(() => {})),
+      ),
+    );
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    return violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => `${where}: ${v.id}: ${v.nodes.map((n) => `${n.target} ${n.any[0]?.message ?? ''}`).join(', ')}`);
+  };
+  await aapne(page, '&visning=2d');
+  const found = await serious('start');
+  await knapp(page, 'start').click();
+  found.push(...(await serious('velgGrep')));
+  await velg(page, 0);
+  await send(page, tull(0));
+  found.push(...(await serious('svarer')));
+  const klatrer = new Klatrer(page);
+  await klatrer.svarRiktig();
+  await klatrer.tilHylle();
+  found.push(...(await serious('hylle')));
+  await knapp(page, 'snu').click();
+  await expect(page.locator('.app')).toHaveAttribute('data-fase', 'ferdig');
+  found.push(...(await serious('resultat')));
+  expect(found).toEqual([]);
 });

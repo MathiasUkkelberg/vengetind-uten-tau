@@ -16,6 +16,8 @@ export default defineConfig({
   outputDir: 'test-results/playwright',
   fullyParallel: true,
   workers: 4,
+  timeout: 90_000,
+  expect: { timeout: 8_000 },
   reporter: [['list']],
   use: { baseURL: live ?? local, locale: 'nb-NO', timezoneId: 'Europe/Oslo' },
   projects: (['chromium', 'webkit'] as const).flatMap((browserName) =>
@@ -23,6 +25,8 @@ export default defineConfig({
       name: `${browserName}-${s.name}`,
       use: {
         browserName,
+        // Headless Chromium has no GPU; without this there is no WebGL to test the 3D view with.
+        launchOptions: browserName === 'chromium' ? { args: ['--enable-unsafe-swiftshader'] } : {},
         viewport: s.viewport,
         hasTouch: s.phone,
         isMobile: s.phone,

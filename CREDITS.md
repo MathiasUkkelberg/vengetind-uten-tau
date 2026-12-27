@@ -3,18 +3,19 @@
 ## Terrain data
 Terrengdata © Kartverket. Source: Nasjonal høydemodell (DTM), fetched 2026-12-27.
 Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-Changes: resampled to height grids and drawn as a perspective silhouette (`public/img/silhuett-nord.svg`).
+Changes: resampled and packed to height grids (`public/terrain/hoyder.bin`), and drawn as perspective
+silhouettes (`src/terrain/skyline.ts`, `public/img/silhuett-nord.svg`).
 
 ## Font
 Archivo Variable, Copyright 2020 The Archivo Project Authors
 (https://github.com/Omnibus-Type/Archivo). SIL Open Font License 1.1.
-Packaged by `@fontsource-variable/archivo`. Licence text: `public/lisenser.txt`.
+Shipped as a **subset** made for this game (`src/styles/fonter/`): width axis 90-125, weight 400-900, Latin and
+the Sami letters. Source package: `@fontsource-variable/archivo`. Licence text: `public/lisenser.txt`.
 
 ## Libraries shipped to the player
 | Library | Licence |
 |---|---|
-| three | MIT |
-| @fontsource-variable/archivo | OFL-1.1 |
+| three (including its Line2 add-ons) | MIT |
 
 ## Development tools (not shipped)
 | Tool | Licence |

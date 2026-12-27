@@ -1,13 +1,10 @@
-// Stub from Phase 0 (kvalitet). The owner replaces this file. Owner: motor.
-import type { DagensSeed, GyldigTilstand, KodDuell, LagMotor, LesDuell, OsloDato, TurNummer } from '../contracts';
-import { lagMockMotor } from '../mocks';
+// The engine as ui sees it (export table in src/contracts.ts). bot.ts is deliberately not exported from here.
+import type { GyldigTilstand, KodDuell, LesDuell } from '../contracts';
 
-export const lagMotor: LagMotor = lagMockMotor;
-export const osloDato: OsloDato = (epokeMs) =>
-  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Oslo' }).format(epokeMs);
-export const dagensSeed: DagensSeed = (dato) => Number(dato.replaceAll('-', '')) >>> 0;
-export const turNummer: TurNummer = (dato, lansering) =>
-  Math.max(1, Math.round((Date.parse(dato) - Date.parse(lansering)) / 86_400_000) + 1);
+export { lagMotor } from './motor';
+export { dagensSeed, osloDato, turNummer } from './dato';
+
+// Phase 2: duel links and resuming a saved run. Until then no link is made or accepted and nothing is resumed.
 export const kodDuell: KodDuell = () => '';
 export const lesDuell: LesDuell = () => null;
 export const gyldigTilstand: GyldigTilstand = () => null;

@@ -1,5 +1,5 @@
 {
-  "phase": 0,
+  "phase": 1,
   "content": {
     "minTotalByPhase": { "0": 0, "1": 30, "2": 120 },
     "minPerFileFromPhase": 2,
@@ -27,7 +27,12 @@
       "2": { "jugg": 6, "list": 9, "mikro": 7 }
     }
   },
-  "balance": { "requiredFromPhase": 3, "runs": 20000, "summitMin": 0.35, "summitMax": 0.55 },
+  "balance": { "requiredFromPhase": 3, "runs": 20000, "summitMin": 0.35, "summitMax": 0.55,
+    "referenceTolerance": 3,
+    "reference": {
+      "middels/bareJugg": 22.7, "middels/bareList": 39.5, "middels/bareMikro": 9.4, "middels/taktisk": 46.3,
+      "nybegynner/taktisk": 4.0, "god/taktisk": 79.3, "ekspert/taktisk": 96.2
+    } },
   "unit": {
     "requiredByPhase": {
       "1": { "engine": 25, "matching": 150, "terrain": 5 }

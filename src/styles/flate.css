@@ -1,0 +1,99 @@
+/* The page: the mountain fills everything, everything else lies on top of it. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  font-family: 'Archivo Variable', system-ui, sans-serif;
+  color: var(--gneis);
+  background: var(--sno);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+a {
+  color: var(--fjord);
+}
+
+.app {
+  --himmel-topp: #c3d2df;
+  --himmel-bunn: #eef2f3;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--synlig-topp, 0px);
+  height: var(--synlig-hoyde, 100dvh);
+  container: app / size;
+  overflow: hidden;
+  background: var(--himmel-bunn);
+}
+
+/* The light follows the climb: blue dawn, pink on Skulderpressen, hard white on the ridge. */
+.app[data-seksjon='2'] {
+  --himmel-topp: #b4ccd4;
+}
+.app[data-seksjon='3'] {
+  --himmel-topp: #c9d0de;
+  --himmel-bunn: #f8d9d3;
+}
+.app[data-seksjon='4'],
+.app[data-seksjon='5'] {
+  --himmel-topp: #dde7ee;
+  --himmel-bunn: #ffffff;
+}
+.app[data-utfall='topp'] {
+  --himmel-bunn: var(--morgenrode);
+}
+
+/* One sky from edge to edge at every width, so a narrower drawing never leaves a hard edge. */
+.fjell {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: linear-gradient(to bottom, var(--himmel-topp), var(--himmel-bunn) 70%);
+}
+
+:where(.fjell > svg, .fjell > canvas, .fjell > img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.skjerm {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  pointer-events: none;
+}
+
+.skjerm > * {
+  pointer-events: auto;
+}
+
+.kun-skjermleser {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

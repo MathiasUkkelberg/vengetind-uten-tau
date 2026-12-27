@@ -14,5 +14,13 @@
   "uvaer": { "tidligstMin": 205, "senestMin": 255, "pumpFaktor": 1.7, "friksjonTap": 1 },
   "sekk": { "antall": 2, "kalkPump": 25 },
   "stil": { "perFriksjonSteg": 10, "utenGlippSeksjon": 50, "mikroLinja": 100, "snu": 100, "topp": 500, "fallFaktor": 0.5 },
-  "roligTempoFaktor": 0.5
+  "roligTempoFaktor": 0.5,
+  "kategoriVekt": [
+    { "natur": 3, "fjell": 3 },
+    { "trening": 3, "klatring": 2 },
+    { "marin": 30 },
+    { "trening": 3, "ski": 2 },
+    { "klatring": 3, "fjell": 2 },
+    {}
+  ]
 }

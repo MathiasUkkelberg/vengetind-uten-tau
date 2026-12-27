@@ -1,0 +1,270 @@
+/* Buttons: cut stone. Lichen says "this is the way up". */
+.knapp {
+  --hogg: 9px;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 0;
+  background: var(--gneis-lys);
+  color: var(--sno);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 750;
+  font-stretch: 108%;
+  line-height: 1.15;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  clip-path: polygon(var(--hogg) 0, 100% 0, 100% calc(100% - var(--hogg)), calc(100% - var(--hogg)) 100%, 0 100%, 0 var(--hogg));
+  transition: transform 150ms, background-color 150ms;
+}
+
+.knapp[data-variant='primar'] {
+  background: var(--kartlav);
+  color: var(--gneis);
+  font-weight: var(--tykk);
+  font-stretch: var(--bred);
+}
+
+.knapp[data-variant='stille'] {
+  background: transparent;
+  color: inherit;
+  font-weight: 650;
+  font-stretch: 100%;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+@media (hover: hover) {
+  .knapp:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+}
+
+.knapp:active:not(:disabled) {
+  transform: translateY(2px) scale(0.985);
+}
+.knapp[data-variant='primar']:active:not(:disabled) {
+  background: var(--kartlav-mork);
+}
+
+/* Inside the cut, so clip-path can't eat it. */
+.knapp:focus-visible {
+  outline: 3px solid var(--kartlav);
+  outline-offset: -4px;
+}
+.knapp[data-variant='primar']:focus-visible {
+  outline-color: var(--gneis);
+  outline-offset: -5px;
+}
+
+.knapp:disabled {
+  background: #454a52;
+  color: #b4bbc3;
+  cursor: default;
+}
+
+/* The answer field. 16px or more, or iOS zooms. */
+.svarfelt {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 12px;
+  border: 3px solid transparent;
+  border-radius: 2px;
+  background: var(--sno);
+  color: var(--gneis);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+  caret-color: var(--fjord);
+}
+
+.svarfelt::placeholder {
+  color: var(--sva);
+  font-weight: 500;
+}
+
+.svarfelt:focus {
+  border-color: var(--kartlav);
+  outline: none;
+}
+
+.svarfelt:disabled {
+  opacity: 0.55;
+}
+
+.svarfelt[data-type='glipp'] {
+  border-color: var(--pumpa);
+  background: #fbe4e0;
+  animation: skli 350ms ease-out;
+}
+
+/*
+ * Holds. All three share one 100 x 60 box, so the sizes differ for real:
+ * a deep jug, a thin ledge, a nub you can barely see.
+ */
+.grep-rad {
+  display: grid;
+  grid-template-columns: 1.3fr 1.1fr 0.9fr;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.grep {
+  --form: url('./bilder/jugg.svg');
+  --fasett: url('./bilder/jugg-fasett.svg');
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 4px 2px 6px;
+  border: 0;
+  border-bottom: 3px solid var(--gneis-lys);
+  border-radius: 0;
+  background: transparent;
+  color: var(--sno);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.grep[data-grep='list'] {
+  --form: url('./bilder/list.svg');
+  --fasett: url('./bilder/list-fasett.svg');
+}
+.grep[data-grep='mikro'] {
+  --form: url('./bilder/mikro.svg');
+  --fasett: url('./bilder/mikro-fasett.svg');
+}
+
+.grep-form {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 54px;
+  margin-bottom: 4px;
+  background: var(--stein);
+  -webkit-mask: var(--form) center bottom / contain no-repeat;
+  mask: var(--form) center bottom / contain no-repeat;
+  transition: background-color 150ms, transform 150ms;
+}
+
+.grep-form::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--fasett) center bottom / contain no-repeat;
+}
+
+.grep-navn {
+  font-size: 1.0625rem;
+  font-weight: var(--tykk);
+  font-stretch: var(--bred);
+  line-height: 1.15;
+}
+
+.grep-steg {
+  color: var(--gneis-tekst);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.grep-kategori {
+  max-width: 100%;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  font-weight: 750;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  .grep:hover:not(:disabled) {
+    border-bottom-color: var(--kartlav);
+  }
+  .grep:hover:not(:disabled) .grep-form {
+    background-color: var(--kartlav);
+  }
+}
+
+.grep:active:not(:disabled),
+.grep:focus-visible,
+.grep[aria-pressed='true'] {
+  border-bottom-color: var(--kartlav);
+}
+.grep:active:not(:disabled) .grep-form,
+.grep:focus-visible .grep-form,
+.grep[aria-pressed='true'] .grep-form {
+  background-color: var(--kartlav);
+}
+.grep:active:not(:disabled) .grep-form {
+  transform: translateY(2px);
+}
+.grep:focus-visible {
+  outline: 3px solid var(--kartlav);
+  outline-offset: -3px;
+}
+.grep:disabled {
+  --stein: #565c66;
+  color: #9aa1aa;
+  cursor: default;
+}
+
+/* Friction, 1-5 cut notches. 4 and 5 catch the sunrise. */
+.friksjon {
+  --f: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+.friksjon:not([data-f]) {
+  display: none;
+}
+.friksjon::before {
+  content: '';
+  width: 55px;
+  height: 11px;
+  background: linear-gradient(to right, currentColor calc(var(--f) * 11px), rgb(127 127 127 / 0.45) 0);
+  -webkit-mask: repeating-linear-gradient(to right, #000 0 8px, transparent 8px 11px);
+  mask: repeating-linear-gradient(to right, #000 0 8px, transparent 8px 11px);
+  transform: skewX(-16deg);
+}
+.friksjon[data-f='1'] { --f: 1; }
+.friksjon[data-f='2'] { --f: 2; }
+.friksjon[data-f='3'] { --f: 3; }
+.friksjon[data-f='4'] { --f: 4; }
+.friksjon[data-f='5'] { --f: 5; }
+.friksjon[data-f='4'],
+.friksjon[data-f='5'] {
+  padding: 1px 7px;
+  background: var(--morgenrode);
+  color: var(--gneis);
+}
+
+@container app (max-height: 500px) {
+  .grep-form {
+    height: 34px;
+    margin-bottom: 2px;
+  }
+  .grep {
+    padding-block: 2px 3px;
+  }
+}
+
+@keyframes skli {
+  0%,
+  100% { transform: translate(0, 0); }
+  20% { transform: translate(-6px, 2px); }
+  45% { transform: translate(5px, 3px); }
+  70% { transform: translate(-3px, 1px); }
+}

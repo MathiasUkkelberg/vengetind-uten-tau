@@ -1,6 +1,19 @@
 // Gate from docs/TECH_SPEC.md check:balance. Pure; the simulation itself is tests/balance/sim.ts.
 
 /**
+ * How far the player model on the real engine is from the reference simulation (summit %, points).
+ * Report only: a large difference means an engine bug, not a reason to tune.
+ */
+export function compareReference(rows, rules) {
+  return Object.entries(rules.reference).map(([key, expected]) => {
+    const row = rows.find((r) => `${r.profile}/${r.strategy}` === key);
+    const got = row ? Math.round(row.summitRate * 1000) / 10 : null;
+    const off = got === null ? null : Math.round((got - expected) * 10) / 10;
+    return { row: key, reference: expected, got, off, ok: off !== null && Math.abs(off) <= rules.referenceTolerance };
+  });
+}
+
+/**
  * @param {Array<{ profile: string, strategy: string, runs: number, summitRate: number }>} rows
  *   profiles include "middels"; strategies include "taktisk" (mixed play).
  */

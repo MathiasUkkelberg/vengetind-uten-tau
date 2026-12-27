@@ -1,1 +1,60 @@
-[]
+[
+  {
+    "id": "natur-001",
+    "kategori": "natur",
+    "grep": "list",
+    "tekst": "Nevn et tre som vokser vilt i Norge",
+    "svar": [
+      {"s": "Bjørk", "f": 1, "a": ["bjørka", "bjørken", "bjørker", "bjerk", "bjørketre", "hengebjørk", "dunbjørk", "vanlig bjørk", "fjellbjørk", "lavlandsbjørk", "birk"]},
+      {"s": "Gran", "f": 1, "a": ["grana", "granen", "graner", "grantre", "norsk gran", "vanlig gran"]},
+      {"s": "Furu", "f": 1, "a": ["furua", "furuen", "furuer", "furutre", "fura"]},
+      {"s": "Eik", "f": 2, "a": ["eika", "eiken", "eiker", "eiketre", "sommereik", "vintereik", "eketre"]},
+      {"s": "Rogn", "f": 2, "a": ["rogna", "rognen", "rogner", "rognetre", "rognebærtre", "raun"]},
+      {"s": "Osp", "f": 2, "a": ["ospa", "ospen", "osper", "ospetre", "asp"]},
+      {"s": "Selje", "f": 2, "a": ["selja", "seljen", "seljer", "seljetre", "gåsungetre"]},
+      {"s": "Or", "f": 3, "a": ["ora", "oren", "orretre", "oretre", "older", "oldertre", "gråor", "svartor", "orr", "orre"]},
+      {"s": "Ask", "f": 3, "a": ["aska", "asken", "asketre"]},
+      {"s": "Lønn", "f": 3, "a": ["lønna", "lønnen", "lønnetre", "spisslønn"]},
+      {"s": "Alm", "f": 3, "a": ["alma", "almen", "almetre"]},
+      {"s": "Lind", "f": 3, "a": ["linda", "linden", "lindetre"]},
+      {"s": "Hassel", "f": 3, "a": ["hasselen", "hasseltre", "hasselnøttre", "hasselbusk"]},
+      {"s": "Hegg", "f": 3, "a": ["heggen", "heggetre"]},
+      {"s": "Bøk", "f": 3, "a": ["bøka", "bøken", "bøketre"]},
+      {"s": "Einer", "f": 4, "a": ["eineren", "einerbusk", "brisk", "brake"]},
+      {"s": "Kirsebær", "f": 4, "a": ["kirsebærtre", "søtkirsebær", "morell", "morelltre", "villmorell", "villkirsebær", "fuglekirsebær", "moreller"]},
+      {"s": "Epletre", "f": 4, "a": ["villeple", "villapal", "apal", "eple", "epletreet"]},
+      {"s": "Pil", "f": 4, "a": ["pila", "pilen", "piletre", "vier", "istervier", "doggpil", "seljepil"]},
+      {"s": "Barlind", "f": 4, "a": ["barlinden", "barlindtre"]},
+      {"s": "Asal", "f": 4, "a": ["asalen", "fagerrogn", "sølvasal", "rognasal", "norsk asal"]},
+      {"s": "Kristtorn", "f": 5, "a": ["kristtornen"]},
+      {"s": "Hagtorn", "f": 4, "a": ["hagtornen", "hagtorntre"]},
+      {"s": "Platanlønn", "f": 4, "a": ["platanlønna", "platanlønnen", "platan"]},
+      {"s": "Sitkagran", "f": 4, "a": ["sitka", "sitkagrana"]},
+      {"s": "Lerk", "f": 4, "a": ["lerken", "lerketre", "lerk tre"]},
+      {"s": "Dvergbjørk", "f": 5, "a": ["dvergbjørka", "fjellrapp", "rapp"]},
+      {"s": "Trollhegg", "f": 5, "a": ["trollheggen", "brakall"]},
+      {"s": "Krossved", "f": 5, "a": ["krossveden", "korsved"]},
+      {"s": "Slåpetorn", "f": 5, "a": ["slåpe", "slåpen", "slåpetornen"]}
+    ],
+    "feil": ["tre", "palme", "palmetre", "bambus", "oliventre", "appelsintre", "sitrontre", "kaktus", "bonsai", "lyng", "bjørn"],
+    "kilde": "Artsdatabanken, Artsnavnebasen (norske artsnavn slått opp desember 2026)"
+  },
+  {
+    "id": "natur-002",
+    "kategori": "natur",
+    "grep": "mikro",
+    "tekst": "Nevn en hakkespett som hekker i Norge",
+    "svar": [
+      {"s": "Flaggspett", "f": 1, "a": ["flaggspetten", "stor flaggspett"]},
+      {"s": "Grønnspett", "f": 2, "a": ["grønnspetten", "grønspett"]},
+      {"s": "Svartspett", "f": 3, "a": ["svartspetten"]},
+      {"s": "Dvergspett", "f": 3, "a": ["dvergspetten", "liten flaggspett"]},
+      {"s": "Tretåspett", "f": 4, "a": ["tretåspetten", "tretåig spett", "tretåig hakkespett"]},
+      {"s": "Gråspett", "f": 4, "a": ["gråspetten"]},
+      {"s": "Hvitryggspett", "f": 4, "a": ["hvitryggspetten", "kvitryggspett", "hvitrygget spett"]},
+      {"s": "Vendehals", "f": 5, "a": ["vendehalsen", "sågauk", "sauegauk"]}
+    ],
+    "feil": ["hakkespett", "spett", "spettmeis", "trekryper", "gjøk", "gråspurv", "mellomspett"],
+    "kilde": "BirdLife Norge, faktaark om spetter (åtte arter i spettefamilien hekker i Norge)"
+  }
+]

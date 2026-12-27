@@ -25,6 +25,16 @@ export default defineConfig({
   build: {
     // Question files must stay real assets, outside the JavaScript budget.
     assetsInlineLimit: (file) => (file.endsWith('.json') ? false : undefined),
+    rolldownOptions: {
+      output: {
+        // Name lazy chunks after their folder (scene-, figures-, audio- ...), so bundle reports and tests
+        // can tell them apart. Every one of them is otherwise called index-<hash>.js.
+        chunkFileNames: (chunk) => {
+          const folder = chunk.facadeModuleId?.match(/\/src\/(\w+)\/index\.ts$/)?.[1];
+          return folder ? `assets/${folder}-[hash].js` : 'assets/[name]-[hash].js';
+        },
+      },
+    },
   },
   plugins: [
     {

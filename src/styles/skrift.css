@@ -1,0 +1,24 @@
+/*
+ * Archivo Variable (SIL OFL 1.1), subset for this game: width 90-125, weight 400-900.
+ * latin: Basic Latin and Latin-1 (æøå). samisk: the Sami letters outside Latin-1.
+ */
+@font-face {
+  font-family: 'Archivo Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  font-stretch: 90% 125%;
+  src: url('./fonter/archivo-latin.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2009-2015, U+2018-201E,
+    U+2022, U+2026, U+202F, U+2032-2033, U+2039-203A, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+
+@font-face {
+  font-family: 'Archivo Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  font-stretch: 90% 125%;
+  src: url('./fonter/archivo-samisk.woff2') format('woff2');
+  unicode-range: U+010C-010D, U+0110-0111, U+0143-0144, U+014A-014B, U+0160-0161, U+0166-0167, U+017D-017E;
+}

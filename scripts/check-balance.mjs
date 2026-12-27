@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { createServer } from 'vite';
 import { ROOT, phase, thresholds } from './lib/felles.mjs';
-import { judgeBalance } from './lib/balanse.mjs';
+import { compareReference, judgeBalance } from './lib/balanse.mjs';
 
 const rules = thresholds.balance;
 const sim = path.join(ROOT, 'tests/balance/sim.ts');
@@ -25,6 +25,12 @@ try {
   const rows = await simulate(rules.runs);
   console.table(rows);
   errors = judgeBalance(rows, rules);
+  if (rows.length) {
+    const reference = compareReference(rows, rules);
+    console.table(reference);
+    const off = reference.filter((r) => !r.ok).length;
+    console.log(`report: ${off} of ${reference.length} rows are more than ${rules.referenceTolerance} points from the reference`);
+  }
 } finally {
   await server.close();
 }

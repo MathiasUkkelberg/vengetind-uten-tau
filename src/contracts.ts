@@ -4,8 +4,9 @@
 // EXPORT PATHS (named exports only, extensionless imports). `lazy` = dynamic import from main.ts.
 //   path                       owner            exports
 //   src/engine/index.ts        motor            lagMotor, osloDato, dagensSeed, turNummer,
-//                                               kodDuell, lesDuell, gyldigTilstand
-//   src/engine/bot.ts          motor            simuler (check:balance only, never in the bundle)
+//                                               kodDuell, lesDuell, gyldigTilstand,
+//                                               oppdaterFremgang, lesFremgang, gradIndeks      (Phase 2)
+//   src/engine/bot.ts          motor            simuler, simulerSnu (check:balance only, never in the bundle)
 //   src/data/balance.json      motor            shape: Balanse
 //   src/data/bank.ts           motor            lagBank (pure, works in Node)
 //   src/data/lastbank.ts       motor            lastBank (browser: fetches the question files)
@@ -56,6 +57,13 @@ export const START_KLOKKE_MIN = 5 * 60;
 export const snuMoh = (seksjon: number): number => SEKSJONER[seksjon].tilMoh;
 /** Altitude after a fall in `seksjon`: the ledge below the last one. 1 → 526, 2 → 622. You can't fall in 0. */
 export const fallMoh = (seksjon: number): number => SEKSJONER[Math.max(0, seksjon - 1)].fraMoh;
+/**
+ * Phase 2 rule, replaces fallMoh: the section you land at the start of after a fall. `hyller` = balanse.fallHyller.
+ * With 2: falls in 1–5 land at 526, 526, 622, 883, 1223. Use it for the text, `resultat.moh` and the picture alike.
+ * fallMoh is removed when nobody imports it any more.
+ */
+export const fallSeksjon = (seksjon: number, hyller: number): number => Math.max(0, seksjon - hyller);
+export const landingMoh = (seksjon: number, hyller: number): number => SEKSJONER[fallSeksjon(seksjon, hyller)].fraMoh;
 /** Fractional index into the 301 route points, which are evenly spaced in distance. */
 export const ruteIndeks = (seksjon: number, andel: number): number => {
   const s = SEKSJONER[seksjon];
@@ -118,6 +126,10 @@ export interface Balanse {
   sekk: { antall: number; kalkPump: number };
   stil: { perFriksjonSteg: number; utenGlippSeksjon: number; mikroLinja: number; snu: number; topp: number; fallFaktor: number };
   roligTempoFaktor: number;
+  /** One entry per section, multiplies pump per second: steeper higher up. Missing = 1. Slips and Bytt grep are not scaled. */
+  seksjonPumpFaktor?: readonly number[];
+  /** How many ledges a fall costs, see landingMoh. Missing = 1. */
+  fallHyller?: number;
   /** One entry per section: relative chance of drawing each category. Missing = 1. */
   kategoriVekt?: readonly Partial<Record<Kategori, number>>[];
 }
@@ -137,7 +149,14 @@ export interface TerrengNett {
   ao: Uint8Array;               // 0 = dark, 255 = fully open, per vertex
   vann?: Uint8Array;            // 1 = lake or fjord, per vertex
 }
+/**
+ * A spot beside the route, found in the height data. 'hylle' = flattest ground near the end of the section, room for two.
+ * 'geit' = steep rock 30–120 m from the route and visible from the north, where only Gunnvor can stand.
+ */
+export interface Plass { hva: 'hylle' | 'geit'; seksjon: number; x: number; y: number; moh: number }
 export interface Terreng {
+  /** Phase 2: one 'hylle' for sections 0–4 and one 'geit' for sections 1–5. Missing in the mock: use posisjon(). */
+  plasser?: readonly Plass[];
   seksjoner: readonly Seksjon[];
   punkter: readonly RutePunkt[];
   /** Position on the route by distance. seksjon 0–5, andel 0–1 within the section. Interpolates. */
@@ -184,6 +203,7 @@ export interface Resultat {
   tak: number;                                    // correct answers
   glipp: number;
   seed: number; dato: string; modus: Modus; turNr?: number; figur: Figur; roligTempo: boolean;
+  vatt?: boolean;                                 // had the storm arrived when the run ended? Always set from Phase 2
   logg: TakLogg[]; protester: Protest[];
 }
 /**
@@ -295,6 +315,14 @@ export interface BalanseRad {
 /** src/engine/bot.ts. Synchronous, `antall` runs per row, own seeded RNG. */
 export type Simuler = (antall: number) => BalanseRad[];
 
+/**
+ * Is the ledge a real choice? For the ledge after `seksjon`: the share of visits (0–1) where turning back gives a
+ * higher expected altitude than climbing on with the best later choices. Method and limits: ops/specs/phase-2.md.
+ */
+export interface SnuRad { profile: BalanseRad['profile']; seksjon: number; snuBest: number }
+/** Also in src/engine/bot.ts. */
+export type SimulerSnu = (antall: number) => SnuRad[];
+
 /** 'YYYY-MM-DD' in Europe/Oslo for a given instant. ui passes Date.now(); the engine never reads the clock. */
 export type OsloDato = (epokeMs: number) => string;
 export type DagensSeed = (dato: string) => number;
@@ -309,11 +337,41 @@ export type LesDuell = (kode: string) => DuellData | null;
 /** Checks a saved run. null = throw it away (corrupt, older format, or a question that no longer exists). */
 export type GyldigTilstand = (raa: unknown, bank: Bank) => Tilstand | null;
 
+// ---------- Progress (Phase 2, src/engine/fremgang.ts, pure; ui stores it) ----------
+/** Order and ids as in tekster.json. Exact conditions: ops/specs/phase-2.md. */
+export const PRESTASJONER = [
+  'voksen', 'forste-topp', 'mikro-linja', 'urfjell', 'torrskodd', 'gode-klar', 'uten-glipp', 'snoengel', 'sjobein', 'inventar',
+] as const;
+export type PrestasjonId = (typeof PRESTASJONER)[number];
+/** Plain JSON. A daily trip is counted once per `dato`; a second result for the same date changes nothing. */
+export interface Fremgang {
+  turer: number; topper: number; fall: number; snudd: number;
+  snuddPaaRad: number;
+  besteMoh: number; besteStil: number;
+  /** Daily trips in a row. Exactly one missed day between two trips is forgiven, two or more start again at 1. */
+  rekke: number;
+  /** The last counted daily trip. The start screen compares `dato` with today. */
+  sisteDagens?: { dato: string; turNr?: number; utfall: Utfall; moh: number; stil: number };
+  prestasjoner: PrestasjonId[];
+}
+/** Never mutates. `nye` = achievements earned by this run, in PRESTASJONER order. */
+export type OppdaterFremgang = (f: Fremgang, r: Resultat) => { fremgang: Fremgang; nye: PrestasjonId[]; rekord: boolean };
+/** Untrusted input from localStorage. Anything malformed gives an empty Fremgang, never an exception. */
+export type LesFremgang = (raa: unknown) => Fremgang;
+/** Index 0–5 into Tekster.grader. */
+export type GradIndeks = (f: Fremgang) => number;
+
 // ---------- Listeners ----------
+/** Tante Turid overtakes you on these ledges. ui picks her line and figur shows her from the same rule. */
+export const turidPaaHylle = (seksjon: number, figur: Figur): boolean => figur !== 'turid' && seksjon % 2 === 1;
+/** Gunnvor turns up when somebody keeps missing on the same hold, and looks down after a fall. */
+export const gunnvorSer = (t: Tilstand): boolean =>
+  t.resultat?.utfall === 'falt' || (t.fase === 'svarer' && (t.logg[t.logg.length - 1]?.glipp ?? 0) >= 3);
 /**
  * Scene, figures, fx and audio all implement this and may all be missing. They must be able to catch up from
  * Tilstand alone, since they load while a run is already going. main.ts wraps every call in try/catch and drops a
  * listener that throws. `t` in ramme is null on the start screen.
+ * A fall isn't always the end: `protestGodtatt` with reddet = true puts the climber back on the wall in 'svarer'.
  */
 export interface Lytter {
   hendelse(h: Hendelse, t: Tilstand): void;
@@ -374,7 +432,7 @@ export type LagLyd = () => Lyd;
 export type LagDelebilde = (r: Resultat, skyline: Skyline) => Promise<Blob>;
 
 // ---------- Text: src/data/tekster.json (lyd-tekst writes, ui shows) ----------
-/** {name} marks values ui fills in. The Phase 2 spec extends this list. */
+/** {name} marks values ui fills in. Phase 2 keys are in TEKST_NOKLER_2. */
 export const TEKST_NOKLER = [
   // start
   'start.undertekst', 'start.klatre', 'start.advarsel', 'start.terrengdata', 'start.laster',
@@ -396,7 +454,37 @@ export const TEKST_NOKLER = [
   // pause and errors
   'pause.tittel', 'pause.fortsett', 'feil.lasting', 'feil.provIgjen', 'feil.uten3d',
 ] as const;
-export type TekstNokkel = (typeof TEKST_NOKLER)[number];
+/** Required from Phase 2. A separate list, so the Phase 1 test keeps its meaning. */
+export const TEKST_NOKLER_2 = [
+  // start. {turNr} {moh}
+  'start.dagens', 'start.dagensFerdig', 'start.klatreFritur', 'start.fortsett', 'start.duell', 'start.taDuell', 'start.duellUgyldig',
+  'start.oppsett', 'start.statistikk', 'start.innstillinger', 'start.om',
+  'lyd.knapp', 'dialog.lukk',
+  // setup. {antall} {valgt}
+  'oppsett.tittel', 'oppsett.tur', 'oppsett.klatrer', 'oppsett.sekk', 'oppsett.valgt', 'oppsett.laast', 'modus.dagens', 'modus.fritur',
+  // climbing. {steg} {pumpe}
+  'steg.tilHylla', 'steg.tilToppen', 'hud.trykk', 'hint.riktig', 'hint.sekk', 'navn.trygve', 'navn.turid',
+  // pack. {navn} {pump} {hint}
+  'sekk.bruk', 'sekk.brukt.kalk', 'sekk.brukt.proteinshake', 'sekk.brukt.formelsamling', 'sekk.brukt.skifeller', 'sekk.brukt.termos',
+  // ledge. {navn} {nesteMoh} {prosent}
+  'hylle.nesteGir', 'hylle.toppenGir', 'hylle.bratt', 'hylle.vatt', 'hylle.termos',
+  // protest. {svar} {id} {sporsmal}
+  'protest.knapp', 'protest.forklaring', 'protest.godtatt', 'protest.reddet', 'protest.heng', 'protest.meld',
+  'protest.sakTittel', 'protest.sakTekst',
+  // result. {navn} {dager} {moh}
+  'resultat.sjeldnere', 'resultat.rekord', 'resultat.nyPrestasjon', 'resultat.rekke', 'resultat.fritur', 'resultat.tilStart',
+  'duell.vant', 'duell.tapte', 'duell.likt', 'duell.utfordre',
+  // sharing. {tur} {turNr} {moh} {utfall} {stil} {tak} {glipp}
+  'del.knapp', 'del.kopier', 'del.kopiert', 'del.lagreBilde', 'del.feil', 'del.linje1', 'del.linje2', 'del.linje3',
+  'del.tur.dagens', 'del.tur.fritur', 'del.tur.duell', 'del.utfall.topp', 'del.utfall.snudde', 'del.utfall.falt', 'del.rolig',
+  // settings, Om, statistics
+  'innstillinger.tittel', 'innstillinger.lyd', 'innstillinger.effekter', 'innstillinger.musikk', 'innstillinger.rolig',
+  'innstillinger.roligForklaring',
+  'om.tittel', 'om.kildekode', 'om.lisenser',
+  'statistikk.tittel', 'statistikk.grad', 'statistikk.hoyest', 'statistikk.stil', 'statistikk.turer', 'statistikk.topper',
+  'statistikk.rekke', 'statistikk.prestasjoner', 'statistikk.laast', 'statistikk.tomt',
+] as const;
+export type TekstNokkel = (typeof TEKST_NOKLER)[number] | (typeof TEKST_NOKLER_2)[number];
 
 export const REPLIKK_NOKLER = [
   'start', 'grepValgt', 'riktigLav', 'riktigHoy', 'nesten', 'glipp', 'brukt', 'byttet', 'pumpe50', 'pumpe80', 'pumpe95',
@@ -405,9 +493,16 @@ export const REPLIKK_NOKLER = [
 export type ReplikkNokkel = (typeof REPLIKK_NOKLER)[number];
 /** gunnvor never speaks: her lines are stage directions. `figur` limits a line to one climber. */
 export interface Replikk { hvem: 'trygve' | 'turid' | 'gunnvor' | 'klatrer'; tekst: string; figur?: Figur }
+export interface NavnOgTekst { navn: string; beskrivelse: string }
 export interface Tekster {
   ui: Record<TekstNokkel, string>;
   replikker: Record<ReplikkNokkel, readonly Replikk[]>;
+  // From Phase 2:
+  utstyr: Record<Utstyr, NavnOgTekst>;
+  figurer: Record<Figur, NavnOgTekst>;
+  grader: readonly string[];                      // 6, see GradIndeks
+  prestasjoner: readonly (NavnOgTekst & { id: PrestasjonId })[];
+  om: readonly string[];                          // paragraphs in the Om dialog
 }
 
 // ---------- DOM (ui builds it, design styles it, kvalitet tests it) ----------
@@ -419,23 +514,36 @@ export const KLASSER = [
   'sporsmal', 'svarskjema', 'svarfelt', 'melding', 'replikk', 'hint', 'friksjon',
   'hylle', 'hylle-valg', 'hylle-innsats', 'resultat', 'resultat-moh', 'resultat-tall', 'resultat-liste', 'resultat-rad',
   'pause', 'knapp', 'kun-skjermleser',
+  // Phase 2, markup in ops/specs/phase-2.md
+  'start-tur', 'start-meny', 'lydknapp', 'dialog', 'dialog-innhold', 'valg', 'valg-tekst', 'figur-bilde', 'utstyr-ikon',
+  'steg-igjen', 'sekk', 'sekk-ting', 'replikk-hvem', 'protest',
+  'innsats-snu', 'innsats-fall', 'innsats-neste', 'innsats-info',
+  'resultat-nytt', 'resultat-duell', 'resultat-deling', 'bryter', 'skyver', 'stat-tall', 'prestasjoner', 'prestasjon',
 ] as const;
 export type Klasse = (typeof KLASSER)[number];
 
 /** `<section class="skjerm" data-skjerm="…">`; exactly one is without `hidden`. */
 export type SkjermNavn = 'start' | 'klatring' | 'hylle' | 'resultat';
+/** `<dialog class="dialog" data-dialog="…">`, opened with showModal() from the start screen. Not a SkjermNavn. */
+export type DialogNavn = 'oppsett' | 'statistikk' | 'innstillinger' | 'om';
 /** `data-handling` on every control that does something. Playwright finds controls only through this. */
 export type HandlingAttr =
-  | 'start' | 'velg-grep' | 'svar' | 'bytt-grep' | 'hvil' | 'videre' | 'snu' | 'igjen' | 'fortsett' | 'prov-igjen' | 'lyd';
+  | 'start' | 'velg-grep' | 'svar' | 'bytt-grep' | 'hvil' | 'videre' | 'snu' | 'igjen' | 'fortsett' | 'prov-igjen' | 'lyd'
+  // Phase 2. `bruk` carries data-utstyr, the velg-* ones data-modus, data-figur and data-utstyr
+  | 'oppsett' | 'statistikk' | 'innstillinger' | 'om' | 'lukk' | 'velg-modus' | 'velg-figur' | 'velg-utstyr'
+  | 'bruk' | 'protest' | 'meld-fra' | 'del' | 'kopier' | 'lagre-bilde' | 'utfordre' | 'til-start'
+  | 'sett-rolig' | 'sett-effekter' | 'sett-musikk';
 /**
  * State on `.app`, set by ui after every action:
  *   data-fase="start|velgGrep|svarer|hylle|ferdig" · data-seksjon="0–5" · data-vatt · data-pumpe="rolig|50|80|95"
  *   data-utfall="topp|snudde|falt" · data-tastatur="oppe|nede" · data-pause · data-visning="3d|2d"
+ *   Phase 2: data-modus="dagens|fritur|duell" (also on the start screen: what the main button will start) · data-dempet
  * State on elements: .grep[data-grep][data-indeks] · .knapp[data-variant="primar|sekundar|stille"] · .friksjon[data-f="1–5"]
  *   .melding[data-type="riktig|nesten|glipp|brukt"] · .sporsmal[data-sporsmal-id] · .svarfelt[data-type="glipp"]
  * CSS variables on `.app`: --pumpe 0–1 · --uvaer 0–1 (1 = here) · --synlig-hoyde and --synlig-topp px (visualViewport
  *   height and offsetTop; iOS moves the visible area when the keyboard opens)
- * URL parameters: ?seed=<uint32> starts Fritur with that seed · ?visning=2d skips Three.js · ?mock uses src/mocks (dev only)
+ * URL: #duell=<code> offers a duel · ?seed=<uint32> starts Fritur with that seed · ?visning=2d skips Three.js · ?mock uses src/mocks (dev only)
  */
 export type AppAttr =
-  | 'data-fase' | 'data-seksjon' | 'data-vatt' | 'data-pumpe' | 'data-utfall' | 'data-tastatur' | 'data-pause' | 'data-visning';
+  | 'data-fase' | 'data-seksjon' | 'data-vatt' | 'data-pumpe' | 'data-utfall' | 'data-tastatur' | 'data-pause' | 'data-visning'
+  | 'data-modus' | 'data-dempet';

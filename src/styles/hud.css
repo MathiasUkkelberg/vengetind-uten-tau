@@ -1,0 +1,129 @@
+/* Three things, nothing else: altitude, pump, weather. At most 64px tall on a phone. */
+.hud {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'moh pumpe' 'moh uvaer';
+  align-items: center;
+  column-gap: 8px;
+  padding: max(6px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 9px
+    max(14px, env(safe-area-inset-left));
+  /* Fades into the sky: no band, no edge. */
+  background: linear-gradient(to bottom, var(--sno) 60%, rgb(238 242 243 / 0.88) 80%, rgb(238 242 243 / 0));
+  pointer-events: none;
+}
+
+.hud-moh {
+  grid-area: moh;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-moh span {
+  margin-right: 0.15em;
+  font-size: 2.875rem;
+  font-weight: 900;
+  font-stretch: var(--bred);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+/* The forearm: elbow to mitten. The fill creeps from the elbow as --pumpe (0-1) grows. */
+.hud-pumpe {
+  --pumpefarge: var(--fjord);
+  grid-area: pumpe;
+  justify-self: end;
+  position: relative;
+  width: 150px;
+  height: 30px;
+}
+
+.hud-pumpe::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: url('./bilder/arm-strek.svg') 0 0 / 150px 30px no-repeat;
+}
+
+.hud-pumpe::after {
+  content: 'PUMP\A' attr(aria-valuenow);
+  position: absolute;
+  top: 0;
+  right: calc(100% + 6px);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: right;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-pumpe-fyll {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--pumpe, 0) * 100%);
+  background: var(--pumpefarge);
+  -webkit-mask: url('./bilder/arm.svg') 0 0 / 150px 30px no-repeat;
+  mask: url('./bilder/arm.svg') 0 0 / 150px 30px no-repeat;
+  transition: width var(--bevegelse), background-color var(--bevegelse);
+}
+
+.hud-uvaer {
+  grid-area: uvaer;
+  justify-self: end;
+  position: relative;
+  min-width: 96px;
+  min-height: 18px;
+  padding-bottom: 3px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The sky closing from the west: a bar that grows from the right. */
+.hud-uvaer::before,
+.hud-uvaer::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: calc(var(--uvaer, 0) * 100%);
+  height: 3px;
+  background: var(--gneis);
+  transition: width var(--bevegelse);
+}
+.hud-uvaer::before {
+  width: 96px;
+  background: rgb(35 38 43 / 0.15);
+}
+
+@container app (max-height: 500px) {
+  .hud {
+    padding-top: max(4px, env(safe-area-inset-top));
+    padding-bottom: 8px;
+  }
+  .hud-moh span {
+    font-size: 2.375rem;
+  }
+}
+
+@container app (min-width: 900px) {
+  .hud {
+    padding-inline: 28px;
+    padding-top: 16px;
+    padding-bottom: 28px;
+  }
+  .hud-moh span {
+    font-size: 4.25rem;
+  }
+}
