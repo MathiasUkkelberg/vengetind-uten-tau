@@ -54,6 +54,13 @@ describe('lagMockMotor', () => {
     expect(igjen.hendelser[0]!.type).toBe('brukt');
   });
 
+  it('lets the storm arrive during a rest', () => {
+    const t = { ...tilHylle(motor.start(oppsett).tilstand), minutter: 100, uvaerMin: 105, vatt: false };
+    const hvil = motor.reduser(t, { type: 'HVIL' });
+    expect(hvil.tilstand).toMatchObject({ minutter: 115, vatt: true });
+    expect(hvil.hendelser.map((h) => h.type)).toEqual(['uvaerTraff', 'hvilte']);
+  });
+
   it('ignores actions that are not valid now', () => {
     const t = motor.start(oppsett).tilstand;
     for (const h of [{ type: 'SNU' }, { type: 'HVIL' }, { type: 'TIKK', dt: 1 }] as const) {

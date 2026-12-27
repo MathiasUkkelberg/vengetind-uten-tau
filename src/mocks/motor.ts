@@ -58,6 +58,18 @@ export function lagMockMotor(avh: Partial<Parameters<LagMotor>[0]> = {}) {
     return { tilstand: neste, hendelser: [...h, { type: 'grepVist', tilbud: neste.tilbud }] };
   };
 
+  /** Weather events for game time moving from t.minutter to `minutter`. */
+  const vaer = (t: Tilstand, minutter: number): Hendelse[] => {
+    const h: Hendelse[] = [];
+    for (const igjen of [90, 60, 30]) {
+      if (t.uvaerMin - t.minutter > igjen && t.uvaerMin - minutter <= igjen) {
+        h.push({ type: 'uvaerNaermerSeg', minutterIgjen: igjen });
+      }
+    }
+    if (!t.vatt && minutter > t.uvaerMin) h.push({ type: 'uvaerTraff' });
+    return h;
+  };
+
   const svar = (t: Tilstand, tekst: string): Steg => {
     const aktivt = t.aktivt!;
     const q = spor(aktivt.sporsmalId);
@@ -88,12 +100,7 @@ export function lagMockMotor(avh: Partial<Parameters<LagMotor>[0]> = {}) {
       type: 'riktig', tilbud: aktivt, svar: m.svar, nesten: m.type === 'nesten', friksjon, stil, steg: steg - t.steg,
       seksjon: t.seksjon, fraAndel: t.steg / antall, tilAndel: steg / antall, fraMoh: t.moh, tilMoh: mohVed(steg),
     }];
-    for (const igjen of [90, 60, 30]) {
-      if (t.uvaerMin - t.minutter > igjen && t.uvaerMin - minutter <= igjen) {
-        h.push({ type: 'uvaerNaermerSeg', minutterIgjen: igjen });
-      }
-    }
-    if (!t.vatt && minutter > t.uvaerMin) h.push({ type: 'uvaerTraff' });
+    h.push(...vaer(t, minutter));
     const neste: Tilstand = {
       ...t, steg, omkast: 0, moh: mohVed(steg), minutter, vatt: minutter > t.uvaerMin, stil: t.stil + stil,
       pumpe: Math.max(0, t.pumpe - grep.hvilBase - grep.hvilPerFriksjon * friksjon),
@@ -145,9 +152,10 @@ export function lagMockMotor(avh: Partial<Parameters<LagMotor>[0]> = {}) {
       if (t.fase === 'hylle') {
         if (h.type === 'HVIL' && !t.harHvilt) {
           const pumpe = Math.max(0, t.pumpe - b.hvil.pump);
+          const minutter = t.minutter + b.hvil.minutter;
           return {
-            tilstand: { ...t, pumpe, harHvilt: true, minutter: t.minutter + b.hvil.minutter },
-            hendelser: [{ type: 'hvilte', termos: false, pumpe }],
+            tilstand: { ...t, pumpe, harHvilt: true, minutter, vatt: minutter > t.uvaerMin },
+            hendelser: [...vaer(t, minutter), { type: 'hvilte', termos: false, pumpe }],
           };
         }
         if (h.type === 'SNU') return ferdig(t, 'snudde', []);
