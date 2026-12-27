@@ -141,3 +141,18 @@ test('@uten-webgl the 2D view takes over without WebGL', async ({ page }) => {
   await expect(page.locator('.fjell svg, .fjell canvas').first()).toBeVisible();
   await playToTurnBack(page);
 });
+
+// Seen live in WebKit: the script can run before the stylesheet applies, and must not lock the layout in that state.
+for (const query of ['&visning=2d', '']) {
+  test(`@treg-css the mountain is there when the stylesheet is slow ${query || '(3d)'}`, async ({ page }) => {
+    await page.route(/\.css$/, async (route) => {
+      await new Promise((ok) => setTimeout(ok, 800));
+      await route.continue();
+    });
+    await aapne(page, query);
+    if (!query) await expect(app(page)).toHaveAttribute('data-visning', '3d', { timeout: 20_000 });
+    const mountain = page.locator('.fjell svg, .fjell canvas').first();
+    await expect(mountain).toBeVisible();
+    expect((await mountain.boundingBox())!.height).toBeGreaterThan(200);
+  });
+}

@@ -97,7 +97,8 @@ export const lagSilhuett: LagSilhuett = ({ element, skyline, redusertBevegelse }
   const prikk = lag('circle', { fill: '#c9d63f', stroke: '#23262b', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }, svg);
 
   // Stays set after avslutt: a 3D canvas in the same container may depend on it.
-  if (typeof getComputedStyle === 'function' && getComputedStyle(element).position === 'static') {
+  // Never on `.fjell`: its stylesheet may still be loading, and an inline value would then win over it.
+  if (!element.classList.contains('fjell') && getComputedStyle(element).position === 'static') {
     element.style.position = 'relative';
   }
   element.appendChild(svg);

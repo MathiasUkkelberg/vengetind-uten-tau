@@ -51,7 +51,10 @@ export const lagScene: LagScene = async ({ element, terreng, lag, redusertBevege
     });
     canvas.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block';
     canvas.setAttribute('aria-hidden', 'true');
-    if (getComputedStyle(element).position === 'static') element.style.position = 'relative';
+    // Never on `.fjell`: its stylesheet may still be loading, and an inline value would then win over it.
+    if (!element.classList.contains('fjell') && getComputedStyle(element).position === 'static') {
+      element.style.position = 'relative';
+    }
 
     const scene = new Scene();
     const verden = new Group();
