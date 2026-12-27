@@ -13,8 +13,19 @@ function buildId(): string {
   }
 }
 
+/** One port and one dependency cache per agent, so dev servers can run side by side. */
+const port = Number(process.env.VUT_PORT ?? 5189);
+
 export default defineConfig({
   base: '/vengetind-uten-tau/',
+  cacheDir: `node_modules/.vite-${port}`,
+  server: { port, strictPort: true },
+  preview: { port, strictPort: true },
+  optimizeDeps: { include: ['three'] },
+  build: {
+    // Question files must stay real assets, outside the JavaScript budget.
+    assetsInlineLimit: (file) => (file.endsWith('.json') ? false : undefined),
+  },
   plugins: [
     {
       name: 'vut-build-id',

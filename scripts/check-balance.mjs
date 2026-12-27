@@ -1,5 +1,5 @@
-// Runs the balance simulation on the real engine once tests/balance/sim.ts exists.
-// sim.ts must export simulate(runs) returning the rows described in lib/balanse.mjs.
+// Runs the balance simulation through tests/balance/sim.ts (simulate(runs) -> BalanseRad[]).
+// Before the gate phase the table is only reported; a crash still fails.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { createServer } from 'vite';
@@ -28,5 +28,7 @@ try {
 } finally {
   await server.close();
 }
-errors.forEach((e) => console.log(`error: ${e}`));
-process.exit(errors.length ? 1 : 0);
+const gate = phase >= rules.requiredFromPhase;
+errors.forEach((e) => console.log(`${gate ? 'error' : 'report'}: ${e}`));
+if (!gate) console.log(`balance: REPORT ONLY (phase ${phase}; gate from phase ${rules.requiredFromPhase})`);
+process.exit(gate && errors.length ? 1 : 0);

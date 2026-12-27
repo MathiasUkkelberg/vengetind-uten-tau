@@ -9,22 +9,35 @@
     "maxTextLength": 70,
     "minDistinctFriction": 3,
     "frictionShareFromPhase": 2,
-    "frictionShare": { "1": [0.05, 0.25], "2": [0.15, 0.35], "3": [0.2, 0.4], "4": [0.1, 0.3], "5": [0.05, 0.22] },
+    "frictionShare": {
+      "1": [0.05, 0.25],
+      "2": [0.15, 0.35],
+      "3": [0.2, 0.4],
+      "4": [0.1, 0.3],
+      "5": [0.05, 0.22]
+    },
     "crossCheckFromPhase": 2,
-    "crossCheckMin": 97
+    "crossCheckMin": 97,
+    "minPerGripByPhase": {
+      "1": { "jugg": 12, "list": 12, "mikro": 6 },
+      "2": { "jugg": 36, "list": 45, "mikro": 30 }
+    },
+    "minMarinPerGripByPhase": {
+      "1": { "jugg": 3, "list": 3, "mikro": 2 },
+      "2": { "jugg": 6, "list": 9, "mikro": 7 }
+    }
   },
   "balance": { "requiredFromPhase": 3, "runs": 20000, "summitMin": 0.35, "summitMax": 0.55 },
   "unit": {
     "requiredByPhase": {
-      "1": { "engine": 1, "matching": 1 },
-      "2": { "engine": 1, "matching": 150 }
+      "1": { "engine": 25, "matching": 150, "terrain": 5 }
     }
   },
   "e2eTagsByPhase": {
     "0": ["@forside"],
-    "1": ["@topp", "@fall", "@snu"],
+    "1": ["@topp", "@fall", "@snu", "@tastatur", "@2d", "@uten-moduler"],
     "2": ["@protest", "@duell", "@gjenoppta", "@uten-webgl", "@redusert-bevegelse"]
   },
-  "bundle": { "jsGzipKB": 300, "firstLoadKB": 1200 },
+  "bundle": { "jsGzipKB": 300, "entryGzipKB": 80, "firstLoadKB": 1200 },
   "network": { "usableMs": 2500, "downloadKbps": 9000, "uploadKbps": 1500, "latencyMs": 170 }
 }

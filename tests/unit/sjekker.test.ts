@@ -38,6 +38,10 @@ describe('check:content', () => {
   it('rejects a repeated id', () =>
     expect(checkContent({ marin: [good(), good()] }, rules, 0).errors).not.toEqual([]));
   it('demands volume from phase 1', () => expect(errorsFor(() => {}, 1)[0]).toContain('needs 30'));
+  it('demands each size from phase 1', () =>
+    expect(errorsFor(() => {}, 1).join()).toContain('needs 12 jugg'));
+  it('demands marine questions per size from phase 1', () =>
+    expect(errorsFor(() => {}, 1).join()).toContain('needs 2 marin mikro'));
   it('demands every file from phase 2', () =>
     expect(errorsFor(() => {}, 2).join()).toContain('fjell.json needs 12'));
 });

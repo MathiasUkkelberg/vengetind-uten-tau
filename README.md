@@ -20,6 +20,8 @@ npm run check        # types, lint, unit tests, content, balance, build, budgets
 npm run check:live   # the same browser tests against the published site
 ```
 
+`VUT_PORT=<port> npm run dev` gives each dev server its own port and dependency cache.
+
 The current phase and every threshold live in `scripts/thresholds.json`.
 The skyline is regenerated with `npm run silhuett -- <terrain folder>`.
 

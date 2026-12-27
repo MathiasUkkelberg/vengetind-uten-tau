@@ -100,6 +100,19 @@ export function checkContent(files, rules, phase) {
     }
   }
 
+  const perGrip = [
+    ['', Object.values(files).flatMap((l) => (Array.isArray(l) ? l : [])), rules.minPerGripByPhase],
+    ['marin ', Array.isArray(files.marin) ? files.marin : [], rules.minMarinPerGripByPhase],
+  ];
+  for (const [label, list, table] of perGrip) {
+    const keys = Object.keys(table).map(Number).filter((k) => k <= phase);
+    if (!keys.length) continue;
+    for (const [grep, min] of Object.entries(table[Math.max(...keys)])) {
+      const n = list.filter((q) => q?.grep === grep).length;
+      if (n < min) errors.push(`volume: phase ${phase} needs ${min} ${label}${grep} questions, found ${n}`);
+    }
+  }
+
   const answers = shares.reduce((a, b) => a + b, 0);
   if (answers) {
     for (const [f, [lo, hi]] of Object.entries(rules.frictionShare)) {

@@ -55,7 +55,11 @@ function unit() {
     files
       .filter((f) => re.test(path.relative(ROOT, f.name)))
       .reduce((n, f) => n + f.assertionResults.filter((a) => a.status === 'passed').length, 0);
-  const found = { engine: count(/engine|motor/i), matching: count(/match/i) };
+  const found = {
+    engine: count(/^(src\/engine\/|tests\/unit\/(engine|motor))/),
+    matching: count(/^(src\/matching\/|tests\/unit\/match)/),
+    terrain: count(/^(src\/terrain\/|tests\/unit\/terr)/),
+  };
   out(`\n=== required tests (phase ${phase}) ===\n`);
   let ok = true;
   for (const [key, min] of Object.entries(need)) {

@@ -2,7 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 /** VUT_URL points the same tests at the published site (check:live). */
 const live = process.env.VUT_URL;
-const local = 'http://localhost:5189/vengetind-uten-tau/';
+const port = process.env.VUT_PORT ?? '5189';
+const local = `http://localhost:${port}/vengetind-uten-tau/`;
 
 const sizes = [
   { name: '375x667', viewport: { width: 375, height: 667 }, phone: true },
@@ -31,5 +32,5 @@ export default defineConfig({
   ),
   webServer: live
     ? undefined
-    : { command: 'npx vite preview --port 5189 --strictPort', url: local, reuseExistingServer: false },
+    : { command: 'npx vite preview', url: local, reuseExistingServer: false },
 });

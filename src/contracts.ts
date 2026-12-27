@@ -104,6 +104,8 @@ export type MatchResultat =
   | { type: 'feil' };
 /** `brukt` holds the `Svar.s` values already used on this question in this run. Never throws, whatever the text. */
 export type Matcher = (tekst: string, q: Sporsmal, brukt: ReadonlySet<string>) => MatchResultat;
+/** The folded form used for comparing. The engine uses it to see that the same text was sent twice. */
+export type Normaliser = (tekst: string) => string;
 
 // ---------- Balance ----------
 export interface GrepBalanse { steg: number; pumpPerSek: number; minutter: number; hvilBase: number; hvilPerFriksjon: number }
@@ -184,7 +186,11 @@ export interface Resultat {
   seed: number; dato: string; modus: Modus; turNr?: number; figur: Figur; roligTempo: boolean;
   logg: TakLogg[]; protester: Protest[];
 }
-/** Plain JSON, always: no Set, Map, Date, function or class. That is what makes reload and duels work. */
+/**
+ * Plain JSON, always: no Set, Map, Date, function or class. That is what makes reload and duels work.
+ * An ending never changes `moh`, `stil`, `seksjon` or `steg` here. fallMoh, the halving, +100 and +500 exist only in
+ * `resultat`, so PROTEST can resume after a fall by removing `resultat`.
+ */
 export interface Tilstand {
   modus: Modus; seed: number; dato: string; turNr?: number; figur: Figur; roligTempo: boolean;
   fase: Fase;
@@ -204,7 +210,10 @@ export interface Tilstand {
   hint?: string;                                  // first letter from Formelsamling, for the open question
   harHvilt: boolean;                              // on this ledge
   harProtestert: boolean;
-  /** Last rejected answer on the open question. `pumpe` = what it really added after clamping. */
+  /**
+   * Last rejected answer on the open question. `pumpe` = what it really added after clamping (0 with the shake).
+   * Cleared by a correct answer, BYTT_GREP, Skifeller, VELG_GREP and PROTEST. So a fall caused by Bytt can't be protested.
+   */
   sisteGlipp?: { tekst: string; pumpe: number; brukteProteinshake: boolean };
   stil: number;
   logg: TakLogg[]; protester: Protest[]; resultat?: Resultat;
@@ -220,7 +229,8 @@ export interface Tilstand {
  *                skifeller: svarer, BYTT_GREP for free · termos: hylle, −hvil.pump, 0 minutes, does not use up Hvil.
  *                An item that would do nothing (kalk at pump 0) is a no-op and stays in the pack.
  * PROTEST        svarer, or ferdig after a fall, while sisteGlipp is set and harProtestert is false.
- *                Gives back exactly sisteGlipp.pumpe (and the shake). After a fall the run resumes in 'svarer'.
+ *                Gives back exactly sisteGlipp.pumpe (and the shake). After a fall the run resumes in 'svarer'; if pump
+ *                would still be at maksPump after the refund, it is a no-op and the protest isn't spent.
  * HVIL/SNU/KLATRE_VIDERE  hylle.
  * TIKK           svarer only. dt in seconds, any size ≥ 0; the engine does not clamp it, ui does. Moves pump, never minutes.
  */
@@ -274,7 +284,16 @@ export interface Motor {
   start(oppsett: Oppsett): Steg;
   reduser(t: Tilstand, h: Handling): Steg;
 }
-export type LagMotor = (avh: { bank: Bank; matcher: Matcher; balanse: Balanse }) => Motor;
+export type LagMotor = (avh: { bank: Bank; matcher: Matcher; normaliser: Normaliser; balanse: Balanse }) => Motor;
+
+/** One row of check:balance. summitRate is a fraction 0–1, not percent. */
+export interface BalanseRad {
+  profile: 'nybegynner' | 'middels' | 'god' | 'ekspert';
+  strategy: 'bareJugg' | 'bareList' | 'bareMikro' | 'taktisk';
+  runs: number; summitRate: number;
+}
+/** src/engine/bot.ts. Synchronous, `antall` runs per row, own seeded RNG. */
+export type Simuler = (antall: number) => BalanseRad[];
 
 /** 'YYYY-MM-DD' in Europe/Oslo for a given instant. ui passes Date.now(); the engine never reads the clock. */
 export type OsloDato = (epokeMs: number) => string;
