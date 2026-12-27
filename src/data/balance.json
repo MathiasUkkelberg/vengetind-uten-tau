@@ -1,0 +1,18 @@
+{
+  "seksjonSteg": [1, 4, 5, 5, 6, 3],
+  "grep": {
+    "jugg":  { "steg": 1, "pumpPerSek": 1.0, "minutter": 16, "hvilBase": 3,  "hvilPerFriksjon": 1.5 },
+    "list":  { "steg": 2, "pumpPerSek": 1.1, "minutter": 17, "hvilBase": 9,  "hvilPerFriksjon": 3 },
+    "mikro": { "steg": 3, "pumpPerSek": 1.3, "minutter": 18, "hvilBase": 18, "hvilPerFriksjon": 4 }
+  },
+  "mikroFriksjonBonus": 1,
+  "glippPump": 12,
+  "byttGrepPump": 10,
+  "maksPump": 100,
+  "anmarsjMaksPump": 40,
+  "hvil": { "pump": 50, "minutter": 15 },
+  "uvaer": { "tidligstMin": 205, "senestMin": 255, "pumpFaktor": 1.7, "friksjonTap": 1 },
+  "sekk": { "antall": 2, "kalkPump": 25 },
+  "stil": { "perFriksjonSteg": 10, "utenGlippSeksjon": 50, "mikroLinja": 100, "snu": 100, "topp": 500, "fallFaktor": 0.5 },
+  "roligTempoFaktor": 0.5
+}

@@ -1,0 +1,32 @@
+// Runs the balance simulation on the real engine once tests/balance/sim.ts exists.
+// sim.ts must export simulate(runs) returning the rows described in lib/balanse.mjs.
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { createServer } from 'vite';
+import { ROOT, phase, thresholds } from './lib/felles.mjs';
+import { judgeBalance } from './lib/balanse.mjs';
+
+const rules = thresholds.balance;
+const sim = path.join(ROOT, 'tests/balance/sim.ts');
+
+if (!existsSync(sim)) {
+  if (phase >= rules.requiredFromPhase) {
+    console.log(`error: phase ${phase} requires tests/balance/sim.ts (simulation on the real engine)`);
+    process.exit(1);
+  }
+  console.log(`balance: SKIPPED (phase ${phase}; required from phase ${rules.requiredFromPhase})`);
+  process.exit(0);
+}
+
+const server = await createServer({ root: ROOT, server: { middlewareMode: true, hmr: false }, appType: 'custom' });
+let errors;
+try {
+  const { simulate } = await server.ssrLoadModule('/tests/balance/sim.ts');
+  const rows = await simulate(rules.runs);
+  console.table(rows);
+  errors = judgeBalance(rows, rules);
+} finally {
+  await server.close();
+}
+errors.forEach((e) => console.log(`error: ${e}`));
+process.exit(errors.length ? 1 : 0);
