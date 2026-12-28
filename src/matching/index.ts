@@ -1,7 +1,7 @@
 // Answer matching. Rules: docs/CONTENT_SPEC.md "Matching". Owner: sporsmal-marin.
 //
-// Order: exact answer or alias, then exact known wrong answer, then typo tolerance.
-// Inflections are not guessed here: every form that should count is an alias in the question file.
+// Order: exact answer or alias, exact known wrong answer, the same two with a plural or definite ending
+// taken off, then typo tolerance. Aliases are only needed for what these rules cannot reach.
 import type { Matcher, Normaliser, Sporsmal, Svar } from '../contracts';
 
 /** Words a player may put in front of an answer. "a" and "aa" are "å" typed on an English keyboard. */
@@ -24,7 +24,10 @@ const fold = (text: string): string =>
     // Runs, so that "sjøen" and "sjoeen" end up the same.
     .replace(/aa+/g, 'a')
     .replace(/oe+/g, 'o')
-    .replace(/ae+/g, 'a');
+    .replace(/ae+/g, 'a')
+    // Two spellings of the same word: "aust" and "øst", "syd" and "sør", also inside compounds.
+    .replace(/aust/g, 'ost')
+    .replace(/syd/g, 'sor');
 
 export const normaliser: Normaliser = (tekst) => fold(lower(tekst));
 
@@ -36,16 +39,63 @@ const split = (text: string): string[] => text.split(/[^\p{L}\p{M}\p{N}]+/u).fil
 /** The name itself, without filler written apart or glued on. Empty if the words are nothing but filler. */
 const core = (words: readonly string[]): string => fold(words.map((w) => w.replace(FILLER, '')).join(' '));
 
+/** "Finse stasjon" is Finse. Only as a word of its own, so "værstasjon" keeps its ending. */
+const TRAILING = /^stasjon(?:en)?$/;
+
+const withoutLead = (words: readonly string[]): string[] => {
+  let skip = 0;
+  while (skip < words.length - 1 && LEAD_WORDS.has(words[skip]!)) skip++;
+  return words.slice(skip);
+};
+
 /** The text as typed, and without lead words and filler. Never stripped to nothing. */
 function variants(tekst: string): string[] {
   const text = lower(tekst);
   const full = fold(text);
   if (!full) return [];
   const words = split(text);
-  let skip = 0;
-  while (skip < words.length - 1 && LEAD_WORDS.has(words[skip]!)) skip++;
-  const rest = words.slice(skip);
-  return [...new Set([full, skip ? fold(rest.join(' ')) : '', core(words), core(rest)])].filter(Boolean);
+  const rest = withoutLead(words);
+  const station = rest.length > 1 && TRAILING.test(rest.at(-1)!) ? fold(rest.slice(0, -1).join(' ')) : '';
+  return [...new Set([full, fold(rest.join(' ')), core(words), core(rest), station])].filter(Boolean);
+}
+
+/**
+ * The words a plural or definite form could have been made from: "kjøttmeisen", "kaker", "lefsa", "ankre".
+ * Works on the text before folding, so that "bøen" loses its "en" before "oe" is read as "ø".
+ */
+function baseForms(tekst: string): string[] {
+  const word = withoutLead(split(lower(tekst))).join(' ');
+  const found: string[] = [];
+  const cut = (ending: string): string => (word.endsWith(ending) ? word.slice(0, -ending.length) : '');
+
+  // "bilen", "spettene", "kammen". Nouns that end in "e" take the shorter endings below.
+  for (const ending of ['en', 'et', 'er', 'ene', 'ane', 'ar', 'a']) {
+    const base = cut(ending);
+    if (base.length < 2 || base.endsWith('e')) continue;
+    found.push(base);
+    if (base.endsWith('mm')) found.push(base.slice(0, -1));
+  }
+  // "kaken", "eplet", "bøyer", "skøytene".
+  for (const ending of ['n', 't', 'r', 'ne']) {
+    const base = cut(ending);
+    if (base.length >= 3 && base.endsWith('e')) found.push(base);
+  }
+  // "tankere", "tankerne".
+  for (const ending of ['e', 'ne']) {
+    const base = cut(ending);
+    if (base.length >= 4 && base.endsWith('er')) found.push(base);
+  }
+  // "ankre", "fendrene". Short words only: in a long one, "re" for "er" is a typo.
+  for (const ending of ['re', 'rene']) {
+    const base = cut(ending);
+    if (base.length >= 2 && base.length <= 5) found.push(`${base}er`);
+  }
+  // "lefsa" from "lefse".
+  const feminine = cut('a');
+  if (feminine.length >= 3) found.push(`${feminine}e`);
+  // The player writes one, the list has many: "medisterkake".
+  if (word.endsWith('e')) found.push(`${word}r`);
+  return [...new Set(found.map(fold))].filter(Boolean);
 }
 
 /** Typos allowed for a form of this folded length. */
@@ -120,6 +170,12 @@ export const matcher: Matcher = (tekst, q, brukt) => {
     if (svar) return result('riktig', svar);
   }
   if (typed.some((text) => wrong.has(text))) return { type: 'feil' };
+
+  // A plural or definite ending on an answer. Endings that point at two answers are left to the typo rules.
+  const bases = baseForms(tekst);
+  const inflected = new Set(bases.flatMap((base) => exact.get(base) ?? []));
+  if (inflected.size === 1) return result('riktig', [...inflected][0]!);
+  if (bases.some((base) => wrong.has(base))) return { type: 'feil' };
 
   // Closest answer. Two aliases of one answer are not a tie, two different answers are.
   let best = 3;

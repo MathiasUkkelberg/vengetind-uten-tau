@@ -38,18 +38,26 @@ export function lesSyn(t: Tilstand | null): Syn {
   const s = SEKSJONER[t.seksjon] ?? SEKSJONER[0]!;
   const andel = (t.moh - s.fraMoh) / (s.tilMoh - s.fraMoh);
   const utfall = t.fase === 'ferdig' ? t.resultat?.utfall : undefined;
-  const indeks =
-    utfall === 'topp' ? 300
-    : utfall === 'falt' ? SEKSJONER[Math.max(0, s.id - 1)]!.fraI
-    : ruteIndeks(s.id, andel);
+  // How far a fall goes is the engine's rule. It says where it ended, and the landing altitudes are unique.
+  const landet = utfall === 'falt' ? SEKSJONER.find((x) => x.fraMoh === t.resultat?.moh) ?? s : undefined;
+  const indeks = utfall === 'topp' ? 300 : landet ? landet.fraI : ruteIndeks(s.id, andel);
   return {
     indeks,
     seksjon: s.id,
-    moh: utfall === 'falt' ? SEKSJONER[Math.max(0, s.id - 1)]!.fraMoh : t.moh,
+    moh: landet ? landet.fraMoh : t.moh,
     uvaer: uvaerStyrke(t.uvaerMin - t.minutter),
     utfall,
     paHylle: t.fase === 'hylle',
   };
+}
+
+/**
+ * From one state of the run to the next, should the climber be put straight there instead of moving? A new or
+ * resumed run is, and so is coming back from a fall after a Protest: nobody climbs back up through the mountain.
+ */
+export function hopper(forrige: Syn, neste: Syn, spill: boolean): boolean {
+  if (!spill || (forrige.utfall !== undefined && neste.utfall === undefined)) return true;
+  return neste.indeks < forrige.indeks - 0.01 && neste.utfall !== 'falt';
 }
 
 export const myk = (x: number): number => {

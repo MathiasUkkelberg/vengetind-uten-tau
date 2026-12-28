@@ -254,12 +254,84 @@ function finnSted(l: Landskap, sentrum: Vek, az: number, el: number, d: number, 
 /** Wide shots move in when the free area is low, so the climber doesn't shrink to a dot. */
 export const naerhet = (flateHoyde: number): number => klem(flateHoyde / 460, 0.52, 1);
 
-/** Wide shot from a ledge: the climber, the summit and the way up. */
+/** Wide shot from a ledge: the climber, the summit and the way up, with room for a passer-by. */
 export function vidKamera(l: Landskap, bane: readonly Sete[], i: number, aspekt: number, naer = 1): Kamera {
   const s = seteVed(bane, i);
   const p = klatrerPunkt(l, i);
-  const c = finnSted(l, p, s.az, Math.max(s.el, 15 * GRAD), 1250 * naer, [p, l.topp]);
-  return ramInn(c, p, klatrerPunkt(l, Math.min(300, i + 60)), l.topp, aspekt, 42, 66);
+  const c = finnSted(l, p, s.az, Math.max(s.el, 15 * GRAD), 1400 * naer, [p, l.topp]);
+  const k = ramInn(c, p, klatrerPunkt(l, Math.min(300, i + 60)), l.topp, aspekt, 46, 68);
+  return sidestill(k, p, [l.topp], aspekt, -HYLLE_MARG, HYLLE_MARG);
+}
+
+/** Furthest from the middle of the free area the climber may sit on a ledge: Turid needs room on either side. */
+export const HYLLE_MARG = 0.55;
+
+/**
+ * Slide the picture sideways, without turning the camera, until `klatrer` lies between `min` and `maks`
+ * (−1 … 1 across the free area). Nothing in `andre` that was in the picture is pushed out of it.
+ */
+export function sidestill(
+  k: Kamera, klatrer: Vek, andre: readonly Vek[], aspekt: number, min: number, maks: number,
+): Kamera {
+  const p = projiser(k, klatrer, aspekt);
+  if (!p) return k;
+  let flytt = klem(p[0], min, maks) - p[0];
+  if (!flytt) return k;
+  for (const q of andre) {
+    const a = projiser(k, q, aspekt);
+    if (!a || Math.abs(a[0]) > 0.94) continue;
+    flytt = klem(flytt, Math.min(0, -0.94 - a[0]), Math.max(0, 0.94 - a[0]));
+  }
+  return { ...k, skyv: k.skyv - flytt / 2 };
+}
+
+/**
+ * The climbing shots, adjusted to what lies on top of the mountain view. `side`: the panel is docked to the right,
+ * so the climber moves over towards it. Otherwise he stays clear of the item buttons in the lower right corner.
+ */
+export function medPanel(k: Kamera, l: Landskap, i: number, aspekt: number, side: boolean): Kamera {
+  const andre = [l.topp, klatrerPunkt(l, Math.min(300, i + 25))];
+  return sidestill(k, klatrerPunkt(l, i), andre, aspekt, side ? 0.5 : -1, side ? 0.7 : 0.3);
+}
+
+// ---------- The climber ----------
+
+export interface Sted { x: number; y: number; z: number; skala: number; dreining: number }
+
+/**
+ * Where the climber stands at route index `i`, and how big. `skala` keeps him 22–40 px tall in a free area
+ * `flateHoyde` px high. Near the summit he stands on the very top: no step out from the rock, and drawn smaller.
+ */
+export function klatrerSted(l: Landskap, i: number, k: Kamera, flateHoyde: number): Sted {
+  const p = l.rute(i);
+  const paToppen = klem((i - 288) / 12, 0, 1);
+  // +Z of the anchor points away from the rock: downhill, or back along the route where it is flat.
+  let nx = 0, nz = 0;
+  for (let d = -4; d <= 4; d += 2) {
+    const q = l.rute(i + d);
+    nx -= (l.bakke(q[0] + 15, q[2]) - l.bakke(q[0] - 15, q[2])) / 30;
+    nz -= (l.bakke(q[0], q[2] + 15) - l.bakke(q[0], q[2] - 15)) / 30;
+  }
+  nx /= 5;
+  nz /= 5;
+  if (Math.hypot(nx, nz) < 0.2) {
+    const a = l.rute(i - 6), b = l.rute(i + 6);
+    nx = a[0] - b[0];
+    nz = a[2] - b[2];
+  }
+  const lengde = Math.hypot(nx, nz) || 1;
+  const avstand = Math.hypot(p[0] - k.x, p[1] - k.y, p[2] - k.z);
+  const andel = 0.3 - 0.1 * paToppen;
+  const piksler = klem(flateHoyde * andel, 22, 40);
+  const skala = Math.min(95, (piksler * 2 * avstand * k.tanV) / flateHoyde);
+  const ut = skala * 0.18 * (1 - paToppen);
+  return {
+    x: p[0] + (nx / lengde) * ut,
+    y: p[1] + 4 * (1 - paToppen),
+    z: p[2] + (nz / lengde) * ut,
+    skala,
+    dreining: Math.atan2(nx, nz),
+  };
 }
 
 /** Swing out after a fall: both where it happened and where it ended. */
@@ -273,14 +345,17 @@ export function fallKamera(
   return ramInn(c, slutt, start, l.topp, aspekt, 46, 68);
 }
 
-/** The look-around: circle the summit and look out over it. `rundt` is radians travelled. */
+/**
+ * The look-around: circle the summit. The climber stays on top, in the lower middle of the picture, with the sea
+ * of clouds below and the far side of the world above.
+ */
 export function toppKamera(l: Landskap, bane: readonly Sete[], rundt: number): Kamera {
   const az = seteVed(bane, 300).az + rundt;
-  const c = fraKule(l.topp, az, 24 * GRAD, 380);
-  return {
-    x: c[0], y: c[1], z: c[2], retning: mot(c, l.topp).retning, stigning: -12 * GRAD,
-    tanV: Math.tan(25 * GRAD), skyv: 0,
-  };
+  // Barely above him: from higher up, lower tops behind rise past his head and he seems to stand below them.
+  const c = fraKule(l.topp, az, 5 * GRAD, 260);
+  const sikt = mot(c, l.topp);
+  const tanV = Math.tan(25 * GRAD);
+  return { x: c[0], y: c[1], z: c[2], retning: sikt.retning, stigning: sikt.stigning + Math.atan(0.36 * tanV), tanV, skyv: 0 };
 }
 
 export function bland(a: Kamera, b: Kamera, e: number): Kamera {

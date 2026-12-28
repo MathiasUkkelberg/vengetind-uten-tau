@@ -1,10 +1,11 @@
 // Builds the committed terrain files from the Kartverket grids. Run by hand from game/:
 //   node src/terrain/verktoy/bygg.mjs
-// Writes public/terrain/hoyder.bin, src/terrain/rute.json and src/terrain/skyline.ts.
+// Writes public/terrain/hoyder.bin and src/terrain/{rute.json,plasser.json,skyline.ts}.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { les, samle } from '../gitter.ts';
 import { kod } from '../pakke.ts';
 
 const spill = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -80,10 +81,184 @@ for (let i = 0; i < omland.n; i++) {
   }
 }
 
-const pakket = gzipSync(kod([omland, topp]), { level: 9 });
+// ---------- 10 m window along the lower route ----------
+// The summit patch doesn't reach the first three sections, and 20 m cells give facets that fill the screen
+// there. The finest model for that ground is Kartverket's 10 m one.
+/** Reads the 10 m GeoTIFF (uncompressed float32 tiles, EPSG:25833) as a function of local metres. */
+function tif10(fil) {
+  const d = readFileSync(path.join(inn, 'raw', fil));
+  if (d.toString('latin1', 0, 2) !== 'II') throw new Error(`${fil}: not little-endian`);
+  const ifd = d.readUInt32LE(4);
+  const felt = new Map();
+  for (let e = 0; e < d.readUInt16LE(ifd); e++) {
+    const p = ifd + 2 + 12 * e;
+    const [tag, type, antall] = [d.readUInt16LE(p), d.readUInt16LE(p + 2), d.readUInt32LE(p + 4)];
+    const bytes = { 3: 2, 4: 4, 12: 8 }[type];
+    if (!bytes) continue;
+    const fra = bytes * antall <= 4 ? p + 8 : d.readUInt32LE(p + 8);
+    const lesEn = (k) =>
+      type === 3 ? d.readUInt16LE(fra + 2 * k) : type === 4 ? d.readUInt32LE(fra + 4 * k) : d.readDoubleLE(fra + 8 * k);
+    felt.set(tag, Array.from({ length: antall }, (_, k) => lesEn(k)));
+  }
+  const [bredde, hoyde, flis] = [felt.get(256)[0], felt.get(257)[0], felt.get(322)[0]];
+  if (felt.get(259)[0] !== 1 || felt.get(339)[0] !== 3) throw new Error(`${fil}: expected raw float32`);
+  const h = new Float32Array(bredde * hoyde);
+  const perRad = Math.ceil(bredde / flis);
+  felt.get(324).forEach((start, t) => {
+    for (let r = 0; r < flis; r++) {
+      for (let c = 0; c < flis; c++) {
+        const [x, y] = [(t % perRad) * flis + c, Math.floor(t / perRad) * flis + r];
+        if (x < bredde && y < hoyde) h[y * bredde + x] = d.readFloatLE(start + 4 * (r * flis + c));
+      }
+    }
+  });
+  const [step] = felt.get(33550);
+  const [, , , x0, y0] = felt.get(33922);
+  const [sx, sy] = rute.origo_25833;
+  // Local coordinates of the first pixel centre.
+  const west = x0 - sx + step / 2;
+  const north = y0 - sy - step / 2;
+  return (x, y) => {
+    const j = Math.min(bredde - 1.001, Math.max(0, (x - west) / step));
+    const i = Math.min(hoyde - 1.001, Math.max(0, (north - y) / step));
+    const [j0, i0] = [Math.floor(j), Math.floor(i)];
+    const [fj, fi] = [j - j0, i - i0];
+    const v = (a, b) => h[a * bredde + b];
+    return (
+      (v(i0, j0) * (1 - fj) + v(i0, j0 + 1) * fj) * (1 - fi) + (v(i0 + 1, j0) * (1 - fj) + v(i0 + 1, j0 + 1) * fj) * fi
+    );
+  };
+}
+const fin = tif10('dtm_10m_25833.tif');
+
+const VINDU = { n: 225, step: 10, west: omland.west + 2560, north: omland.north - 500 };
+/** Full 10 m detail this close to the route, none beyond the second distance. */
+const DETALJ_M = [420, 540];
+const tilRuta = (x, y) => Math.min(...rute.punkter.map(([px, py]) => Math.hypot(px - x, py - y)));
+const toppSide = (topp.n - 1) * topp.step;
+const tilFlis = (x, y) =>
+  Math.hypot(
+    Math.max(topp.west - x, 0, x - topp.west - toppSide),
+    Math.max(y - topp.north, 0, topp.north - toppSide - y),
+  );
+const vindu = { ...VINDU, h: new Uint16Array(VINDU.n * VINDU.n) };
+const grovt = samle(omland, { ...vindu, n: 0, h: new Uint16Array(0) });
+for (let i = 0; i < vindu.n; i++) {
+  for (let j = 0; j < vindu.n; j++) {
+    const x = vindu.west + j * vindu.step;
+    const y = vindu.north - i * vindu.step;
+    const kant = Math.min(i, j, vindu.n - 1 - i, vindu.n - 1 - j) * vindu.step;
+    const vekt = Math.max(0, Math.min(
+      1,
+      kant / 80, // no step at the window border
+      tilFlis(x, y) / UTJEVN_M, // nor against the summit patch
+      (DETALJ_M[1] - tilRuta(x, y)) / (DETALJ_M[1] - DETALJ_M[0]),
+    ));
+    const k = Math.round((omland.north - y) / 10) * grovt.n + Math.round((x - omland.west) / 10);
+    const under = grovt.h[k];
+    vindu.h[i * vindu.n + j] = vekt ? Math.round(Math.max(0, under + (fin(x, y) * 10 - under) * vekt)) : under;
+  }
+}
+
+const pakket = gzipSync(kod([omland, topp, vindu]), { level: 9 });
 writeFileSync(path.join(spill, 'public/terrain/hoyder.bin'), pakket);
 writeFileSync(path.join(spill, 'src/terrain/rute.json'), readFileSync(path.join(inn, 'rute.json')));
 console.log(`hoyder.bin ${(pakket.length / 1000).toFixed(1)} kB`);
+
+// ---------- Ledges and goat spots (Terreng.plasser) ----------
+const samlet = samle(omland, vindu);
+const iFlisa = (x, y) => tilFlis(x, y) === 0;
+const bakke = (x, y) => les(iFlisa(x, y) ? topp : samlet, x, y);
+/** The preview camera in local metres: what "visible from the north" means. */
+const NORDFRA = [-485, 2820, 1000];
+function synlig(x, y, moh, over) {
+  const fra = [x, y, moh + over];
+  const lengde = Math.hypot(NORDFRA[0] - x, NORDFRA[1] - y, NORDFRA[2] - fra[2]);
+  for (let s = 10; s < lengde; s += 5) {
+    const t = s / lengde;
+    const [px, py, pz] = fra.map((v, i) => v + (NORDFRA[i] - v) * t);
+    if (bakke(px, py) > pz) return false;
+  }
+  return true;
+}
+const bratthet = (x, y) =>
+  (Math.atan(Math.hypot(bakke(x + 10, y) - bakke(x - 10, y), bakke(x, y + 10) - bakke(x, y - 10)) / 20) * 180) / Math.PI;
+
+/** Lattice points (vertices of the drawn mesh near the route) within `r` of (x, y). */
+function* rundt(x, y, r) {
+  const g = iFlisa(x, y) ? topp : samlet;
+  const [cj, ci] = [Math.round((x - g.west) / g.step), Math.round((g.north - y) / g.step)];
+  const n = Math.ceil(r / g.step);
+  for (let i = ci - n; i <= ci + n; i++) {
+    for (let j = cj - n; j <= cj + n; j++) {
+      const px = g.west + j * g.step;
+      const py = g.north - i * g.step;
+      // Not across the patch border, where the two lattices meet.
+      if (iFlisa(px, py) === (g === topp)) yield [px, py];
+    }
+  }
+}
+
+const seksjoner = rute.seksjoner;
+const plasser = [];
+const desimeter = (v) => Math.round(v * 10) / 10;
+const legg = (hva, seksjon, [x, y]) =>
+  plasser.push({ hva, seksjon, x: desimeter(x), y: desimeter(y), moh: desimeter(bakke(x, y)) });
+
+// A ledge: the flattest ground beside the end of the section, near the climber's height, with room for two.
+for (const s of seksjoner.slice(0, 5)) {
+  const [rx, ry, moh] = rute.punkter[s.til_i];
+  let beste;
+  for (const [x, y] of rundt(rx, ry, 45)) {
+    const d = Math.hypot(x - rx, y - ry);
+    const hoydeforskjell = Math.abs(bakke(x, y) - moh);
+    if (d < 16 || d > 45 || tilRuta(x, y) < 10 || hoydeforskjell > 16) continue;
+    // Room for two: flat here, and not much steeper 5 m to any side.
+    const rom = Math.max(...[[5, 0], [-5, 0], [0, 5], [0, -5]].map(([dx, dy]) => bratthet(x + dx, y + dy)));
+    const flatt = (bratthet(x, y) + rom) / 2;
+    // Figures are drawn some 20 m tall: the upper half has to clear the ground towards the north.
+    const poeng = flatt + hoydeforskjell / 2 + d / 10 + (synlig(x, y, bakke(x, y), 12) ? 0 : 100);
+    if (!beste || poeng < beste.poeng) beste = { poeng, x, y };
+  }
+  legg('hylle', s.id, [beste.x, beste.y]);
+}
+
+// A goat spot: the steepest ground beside the section that can be seen from the north.
+for (const s of seksjoner.slice(1)) {
+  const [fraI, tilI] = [s.fra_i, s.til_i];
+  let beste;
+  const sett = new Set();
+  for (let p = fraI; p <= tilI; p++) {
+    const [rx, ry] = rute.punkter[p];
+    for (const [x, y] of rundt(rx, ry, 120)) {
+      const n = `${x} ${y}`;
+      if (sett.has(n)) continue;
+      sett.add(n);
+      let naermest = 0;
+      let d = Infinity;
+      rute.punkter.forEach(([px, py], i) => {
+        const a = Math.hypot(px - x, py - y);
+        if (a < d) [d, naermest] = [a, i];
+      });
+      if (d < 32 || d > 115 || naermest < fraI || naermest > tilI) continue;
+      const moh = bakke(x, y);
+      // Not high above the line or far below it, or the goat is out of the picture.
+      const over = moh - rute.punkter[naermest][2];
+      if (over < -30 || over > 70) continue;
+      const del = (naermest - fraI) / (tilI - fraI);
+      // Steepness first (no more is gained past 52 degrees), then close to the line and two thirds up.
+      const poeng = Math.min(52, bratthet(x, y)) - Math.abs(d - 55) / 12 - Math.abs(del - 0.6) * 6;
+      if (beste && poeng <= beste.poeng) continue;
+      if (synlig(x, y, moh, 4)) beste = { poeng, x, y };
+    }
+  }
+  legg('geit', s.id, [beste.x, beste.y]);
+}
+writeFileSync(path.join(spill, 'src/terrain/plasser.json'), `[\n${plasser.map((p) => `  ${JSON.stringify(p)}`).join(',\n')}\n]\n`);
+for (const p of plasser) {
+  const d = Math.min(...rute.punkter.map(([px, py]) => Math.hypot(px - p.x, py - p.y)));
+  console.log(`${p.hva} ${p.seksjon}: ${p.moh} moh, ${d.toFixed(0)} m from the route, slope ${bratthet(p.x, p.y).toFixed(0)}`);
+}
 
 // ---------- Skyline, same camera as inputs/terrain/preview_nord.png ----------
 const W = 760;

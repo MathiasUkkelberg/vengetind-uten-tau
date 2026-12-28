@@ -36,7 +36,8 @@ async function block(page: Page, names: string) {
 for (const { names, mustBeAsked, view } of [
   { names: 'scene', mustBeAsked: true, view: '2d' },
   { names: 'terrain', mustBeAsked: true, view: '2d' },
-  { names: 'figures|fx', mustBeAsked: true, view: undefined },
+  { names: 'figures', mustBeAsked: true, view: undefined },
+  { names: 'fx', mustBeAsked: true, view: undefined },
   { names: 'audio', mustBeAsked: false, view: undefined },
   { names: 'scene|terrain|figures|fx|audio', mustBeAsked: true, view: '2d' },
 ]) {
@@ -71,6 +72,8 @@ test('@lasting a broken question file gives a retry button that works', async ({
 });
 
 test('@3d the real mountain is drawn in 3D', async ({ page }, info) => {
+  // A whole run in software WebGL: 50 s alone in Chromium, past 90 s when the machine is busy.
+  test.setTimeout(240_000);
   await aapne(page, '', { rolig: false });
   await expect(app(page)).toHaveAttribute('data-visning', '3d', { timeout: 20_000 });
   const canvas = page.locator('.fjell canvas').first();
@@ -127,6 +130,8 @@ test('@frakoblet a run goes on after the network disappears', async ({ page, con
   await context.setOffline(true);
   await knapp(page, 'start').click();
   await playToTurnBack(page); // the fixture fails on any request that is attempted and fails
+  // Waited for, or the test can end before a late request has had time to fail.
+  await expect(knapp(page, 'lagre-bilde'), 'the share picture is made offline too').toBeVisible();
 });
 
 test('@uten-webgl the 2D view takes over without WebGL', async ({ page }) => {

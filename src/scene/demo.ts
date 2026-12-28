@@ -1,7 +1,8 @@
 // Development page for the two mountain views. Not part of the game.
-//   demo.html?state=start|s0…s5|s0-2.5|hylle2|uvaer90|uvaer0|fall|topp|snudd  &vis=2d  &q=lav|hoy|auto
+//   demo.html?state=start|s0…s5|s0-2.5|hylle0…4|hylle3-60|uvaer150|uvaer0|uvaer60-1|fall1…5|reddet3|topp|toppvaat|snudd
+//   &vis=2d  &q=lav|hoy|auto
 //   &fri=x,y,w,h  &redusert  &figur=0  &spill
-import { SEKSJONER, type FjellVisning, type LagSceneLag, type Tilstand, type Utfall } from '../contracts';
+import { SEKSJONER, landingMoh, type FjellVisning, type LagSceneLag, type Tilstand, type Utfall } from '../contracts';
 import { lagMockMotor, spillAv } from '../mocks';
 import { lastTerreng } from '../terrain';
 import { SKYLINE } from '../terrain/skyline';
@@ -25,7 +26,7 @@ function paa(seksjon: number, andel: number, mer: Partial<Tilstand> = {}): Tilst
 const ferdig = (t: Tilstand, utfall: Utfall): Tilstand => ({
   ...t, fase: 'ferdig',
   resultat: {
-    utfall, moh: t.moh, stil: 0, seksjon: t.seksjon, tak: 0, glipp: 0, seed: 1, dato: t.dato, modus: t.modus,
+    utfall, moh: utfall === 'falt' ? landingMoh(t.seksjon, 2) : t.moh, stil: 0, seksjon: t.seksjon, tak: 0, glipp: 0, seed: 1, dato: t.dato, modus: t.modus,
     figur: t.figur, roligTempo: false, logg: [], protester: [],
   },
 });
@@ -37,12 +38,29 @@ function tilstander(navn: string): (Tilstand | null)[] {
     const s = Number(m[1]);
     return [paa(s, m[2] ? Math.min(1, Number(m[2]) / 6) : 0.5)];
   }
-  const hylle = /^hylle([0-4])$/.exec(navn);
-  if (hylle) return [paa(Number(hylle[1]), 1, { fase: 'hylle' })];
-  const uvaer = /^uvaer(\d+)$/.exec(navn);
-  if (uvaer) return [paa(3, 0.5, { minutter: 240 - Number(uvaer[1]) })];
-  if (navn === 'fall') return [paa(3, 0.6), ferdig(paa(3, 0.6), 'falt')];
+  // `hylle3-60` = the ledge after section 3 with 60 game minutes left before the storm.
+  const hylle = /^hylle([0-4])(?:-(\d+))?$/.exec(navn);
+  if (hylle) return [paa(Number(hylle[1]), 1, { fase: 'hylle', minutter: 240 - Number(hylle[2] ?? 240) })];
+  const uvaer = /^uvaer(\d+)(?:-([0-5]))?$/.exec(navn);
+  if (uvaer) return [paa(Number(uvaer[2] ?? 3), 0.5, { minutter: 240 - Number(uvaer[1]) })];
+  // `reddet` is a fall that a Protest undid. `fall` alone is a fall in section 3.
+  const fall = /^(fall|reddet)([1-5])?$/.exec(navn);
+  if (fall) {
+    const t = paa(Number(fall[2] ?? 3), 0.6, { fase: 'svarer' });
+    const falt = [t, ferdig(t, 'falt')];
+    return fall[1] === 'reddet' ? [...falt, t] : falt;
+  }
+  // Gunnvor turns up: three misses on the same hold.
+  const geit = /^geit([1-5])$/.exec(navn);
+  if (geit) {
+    const logg = [{ sporsmalId: 'x', seksjon: Number(geit[1]), grep: 'jugg', kategori: 'fjell', glipp: 3, avvist: [], byttet: false }];
+    return [paa(Number(geit[1]), 0.55, { fase: 'svarer', logg } as Partial<Tilstand>)];
+  }
   if (navn === 'topp') return [paa(5, 0.7), ferdig(paa(5, 1), 'topp')];
+  if (navn === 'toppvaat') {
+    const vaatt = { minutter: 260, vatt: true };
+    return [paa(5, 0.7, vaatt), ferdig(paa(5, 1, vaatt), 'topp')];
+  }
   if (navn === 'snudd') return [paa(2, 1, { fase: 'hylle' }), ferdig(paa(2, 1), 'snudde')];
   return [null];
 }
@@ -74,7 +92,7 @@ async function klatrerLag(): Promise<LagSceneLag> {
 }
 
 const terreng = await lastTerreng();
-const lag = valg.get('figur') === '0' ? [] : [await klatrerLag()];
+const lag = valg.get('figur') === '0' ? [] : [await klatrerLag(), (await import('../fx')).lagEffekter];
 const fri = valg.get('fri')?.split(',').map(Number);
 const kvalitet = (valg.get('q') as 'lav' | 'hoy' | 'auto' | null) ?? 'hoy';
 
@@ -105,6 +123,24 @@ function vis(navn: string, sekunder = 4): void {
 if (valg.has('spill')) {
   spillAv([visning], { slutt: (valg.get('spill') || 'topp') as Utfall });
 } else {
+  vis(valg.get('state') ?? 'start');
+}
+
+// `&plasser` puts a post on every ledge spot (red) and goat spot (yellow) from the height data.
+if (valg.has('plasser')) {
+  const { BoxGeometry, Mesh, MeshBasicMaterial } = await import('three');
+  visning.avslutt();
+  visning = await lagScene({
+    element, terreng, redusertBevegelse, kvalitet,
+    lag: [(vert) => {
+      for (const p of terreng.plasser ?? []) {
+        const m = new Mesh(new BoxGeometry(6, 24, 6), new MeshBasicMaterial({ color: p.hva === 'hylle' ? '#d8432e' : '#f0d000' }));
+        m.position.set(p.x, p.moh + 12, -p.y);
+        vert.verden.add(m);
+      }
+      return { hendelse() {}, ramme() {}, avslutt() {} };
+    }],
+  });
   vis(valg.get('state') ?? 'start');
 }
 

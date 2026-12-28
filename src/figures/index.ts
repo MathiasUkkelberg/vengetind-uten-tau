@@ -1,18 +1,20 @@
 // The climber on SceneVert.klatrer. The resting pose follows Tilstand (so it can catch up mid-run);
 // Hendelse starts the short animations on top. The scene moves the anchor (also down the route after a fall);
 // this only moves the body, and puts the drift right by wherever the anchor ends up.
-// Phase 1: always Pudder-Pål.
-import { Vector3 } from 'three';
-import { VARIGHET, type Hendelse, type LagSceneLag, type SceneVert, type Tilstand } from '../contracts';
+// Which of the four comes from Tilstand.figur. Turid and Gunnvor as visitors live in gjester.ts.
+import { Group, Vector3 } from 'three';
+import { VARIGHET, type Figur, type Hendelse, type LagSceneLag, type SceneVert, type Tilstand } from '../contracts';
 import { HELNING, lagDrive, type Drive } from './drive';
-import { MIDJE, lagPal } from './modell';
+import { fallVri, fallsted } from './fallsted';
+import { lagGjester } from './gjester';
+import { MIDJE, lagKlatrer } from './modell';
 import {
-  DRA, HENG, HVILE, OPPDUKKET, RIST, RISTHVILE, SLIPP, SNUDD, SPRELL, STREKK, TOPP,
+  DRA, HENG, HENG_FOR, HVILE, KLATRE_OPP, OPPDUKKET, RIST, RISTHVILE, SLIPP, SNUDD, SPRELL, STREKK, TOPP,
   bland, blandet, kopi, speil, type Positur,
 } from './positurer';
 
 type Grunn = 'heng' | 'hvile' | 'topp' | 'snudd' | 'falt';
-type Navn = 'strekk' | 'slipp' | 'rist' | 'risthvile' | 'jubel' | 'vink' | 'fall' | 'fikle';
+type Navn = 'strekk' | 'slipp' | 'rist' | 'risthvile' | 'jubel' | 'vink' | 'fall' | 'fikle' | 'opp';
 
 const SEKUNDER: Record<Navn, number> = {
   strekk: VARIGHET.flytt / 1000,
@@ -22,7 +24,8 @@ const SEKUNDER: Record<Navn, number> = {
   jubel: VARIGHET.topp / 1000,
   vink: VARIGHET.hylle / 1000,
   fall: VARIGHET.fall / 1000 + 0.2,
-  fikle: 1.1,
+  fikle: 1.4,
+  opp: VARIGHET.flytt / 1000,
 };
 const ROLIG_SEK = 0.14;
 /** The body hangs this far out from the anchor, so limbs don't disappear into the rock. */
@@ -39,6 +42,49 @@ const mykt = (v: number) => {
 /** Two sines that never line up: looks like trembling, is cheap and deterministic. */
 const stoy = (t: number, fase: number) => Math.sin(t * 31 + fase) * 0.65 + Math.sin(t * 47 + fase * 2.3) * 0.35;
 
+/** What each of them does when nothing happens. `p` is the resting pose, `b` 0 → 1 → 0, `k` 0 → 1. */
+const IDLE: Record<Figur, (p: Positur, hoyreHoyt: boolean, b: number, k: number) => void> = {
+  // Pål pushes his hat back and looks around.
+  pal(p, h, b, k) {
+    const arm = h ? p.armV : p.armH;
+    arm[0] += 0.75 * b;
+    arm[2] += 0.7 * b;
+    p.rygg[3] += Math.sin(k * Math.PI * 2) * 0.25;
+  },
+  // Bendik checks that the biceps is still there.
+  bendik(p, h, b) {
+    const s = h ? 1 : -1;
+    const arm = h ? p.armV : p.armH;
+    const c = Math.min(1, b * 1.8);
+    arm[0] += (1.6 - arm[0]) * c;
+    arm[1] += (0 - arm[1]) * c;
+    arm[2] += (2.1 - arm[2]) * c;
+    p.rygg[3] += s * 0.35 * c;
+    p.rygg[1] += s * 0.1 * c;
+  },
+  // Sunniva holds a level arm along the wall and reads off the length, twice.
+  sunniva(p, h, b, k) {
+    const s = h ? 1 : -1;
+    const arm = h ? p.armV : p.armH;
+    const c = Math.min(1, b * 2.2);
+    const hakk = k < 0.5 ? 0 : 0.3;
+    arm[0] += (1.57 + hakk - arm[0]) * c;
+    arm[2] += (0 - arm[2]) * c;
+    p.rygg[3] += s * 0.4 * c;
+    p.rygg[2] -= 0.2 * c;
+  },
+  // Turid leans out and enjoys the view.
+  turid(p, h, b) {
+    const s = h ? 1 : -1;
+    const arm = h ? p.armV : p.armH;
+    const c = Math.min(1, b * 1.6);
+    p.kropp[3] += s * 1.0 * c;
+    arm[0] += (2.1 - arm[0]) * c;
+    arm[2] += (2.0 - arm[2]) * c;
+    p.rygg[2] += 0.1 * c;
+  },
+};
+
 const grunnAv = (t: Tilstand | null): Grunn => {
   if (!t) return 'heng';
   if (t.fase === 'hylle') return 'hvile';
@@ -48,8 +94,13 @@ const grunnAv = (t: Tilstand | null): Grunn => {
 };
 
 export const lagFigurer: LagSceneLag = (vert: SceneVert) => {
-  const fig = lagPal();
-  vert.klatrer.add(fig.gruppe);
+  // Climber and drift share a holder, which turns towards the camera for a fall.
+  const holder = new Group();
+  holder.name = 'figur';
+  vert.klatrer.add(holder);
+  let fig = lagKlatrer('pal');
+  holder.add(fig.gruppe);
+  const gjester = lagGjester(vert);
   const rolig = vert.redusertBevegelse;
 
   const naa = kopi(HENG);
@@ -66,11 +117,11 @@ export const lagFigurer: LagSceneLag = (vert: SceneVert) => {
   let sistPumpe = 0;
   let dod = false;
   let drive: Drive | undefined;
-  const fallTil = new Vector3(0.15, -0.7, 0.65);
+  const fallTil = new Vector3();
   const anker = new Vector3();
   let ankerSkala = 0;
 
-  const heng = () => (hoyreHoyt ? HENG : speil(HENG));
+  const heng = () => (hoyreHoyt ? HENG_FOR[fig.figur] : speil(HENG_FOR[fig.figur]));
   const side = (p: Positur) => (hoyreHoyt ? p : speil(p));
 
   const start = (navn: Navn) => {
@@ -86,21 +137,26 @@ export const lagFigurer: LagSceneLag = (vert: SceneVert) => {
     fig.gruppe.visible = true;
   };
 
-  /** Puts the drift a little out from the anchor and just below, resting on the terrain under that spot. */
   const settFallmal = () => {
     if (!drive) {
-      drive = lagDrive();
-      vert.klatrer.add(drive.gruppe);
+      drive = lagDrive(fig.figur);
+      holder.add(drive.gruppe);
     }
     anker.copy(vert.klatrer.position);
     ankerSkala = vert.klatrer.scale.x;
-    vert.klatrer.updateWorldMatrix(true, false);
-    vert.verden.updateWorldMatrix(true, false);
-    const p = vert.verden.worldToLocal(vert.klatrer.localToWorld(new Vector3(0, 0, fallTil.z)));
-    const bakke = new Vector3(p.x, vert.terreng.hoyde(p.x, -p.z), p.z);
-    const y = vert.klatrer.worldToLocal(vert.verden.localToWorld(bakke)).y;
-    fallTil.y = Number.isFinite(y) ? klem(y + 0.68, -0.9, 0.2) : -0.7;
-    drive.gruppe.position.copy(fallTil);
+    drive.gruppe.position.copy(fallsted(vert, fallTil, holder.rotation.y));
+  };
+
+  /** Swaps the model when the run is played by somebody else. */
+  const byttFigur = (figur: Figur | undefined) => {
+    if (!figur || figur === fig.figur) return;
+    fjernDrive();
+    fig.avslutt();
+    fig = lagKlatrer(figur);
+    holder.add(fig.gruppe);
+    stille = 0;
+    forste = true;
+    skitten = true;
   };
 
   /** The whole fall as a function of time, so catching up is just "jump to the end". */
@@ -206,15 +262,12 @@ export const lagFigurer: LagSceneLag = (vert: SceneVert) => {
         return { p, direkte: false };
       }
       case 'fikle': {
-        // Idle: Pål pushes his hat back and looks around.
         const p = kopi(hvile);
-        const b = Math.sin(Math.PI * k);
-        const arm = hoyreHoyt ? p.armV : p.armH;
-        arm[0] += 0.75 * b;
-        arm[2] += 0.7 * b;
-        p.rygg[3] += Math.sin(k * Math.PI * 2) * 0.25;
+        IDLE[fig.figur](p, hoyreHoyt, Math.sin(Math.PI * k), k);
         return { p, direkte: false };
       }
+      case 'opp':
+        return { p: k < 0.55 ? side(DRA) : heng(), direkte: false };
       default:
         return { p: hvile, direkte: false };
     }
@@ -222,8 +275,10 @@ export const lagFigurer: LagSceneLag = (vert: SceneVert) => {
 
   return {
     hendelse(h: Hendelse, t: Tilstand) {
+      byttFigur(t.figur);
       switch (h.type) {
         case 'turStartet':
+          gjester.nullstill();
           fjernDrive();
           anim = venter = undefined;
           hoyreHoyt = true;
@@ -239,6 +294,10 @@ export const lagFigurer: LagSceneLag = (vert: SceneVert) => {
         case 'byttet':
           start('rist');
           break;
+        case 'utstyrBrukt':
+          // Hands in the chalk bag.
+          if (h.utstyr === 'kalk') start('rist');
+          break;
         case 'pumpeTerskel':
           if (h.niva === 50 && !anim) start('rist');
           break;
@@ -251,7 +310,10 @@ export const lagFigurer: LagSceneLag = (vert: SceneVert) => {
         case 'protestGodtatt':
           if (h.reddet) {
             fjernDrive();
-            anim = venter = undefined;
+            venter = undefined;
+            // Out of the snow and back up on the wall.
+            bland(naa, KLATRE_OPP, KLATRE_OPP, 0);
+            start('opp');
           }
           break;
         case 'ferdig':
@@ -280,6 +342,9 @@ export const lagFigurer: LagSceneLag = (vert: SceneVert) => {
       if (dod) return;
       const d = klem(dt, 0, 0.1);
       klokke += d;
+      byttFigur(t?.figur);
+      // Before the early return below: the guests move while the climber stands still.
+      gjester.ramme(d, t);
       const ny = grunnAv(t);
       if (ny !== grunn) {
         if (grunn === 'falt') {
@@ -290,6 +355,11 @@ export const lagFigurer: LagSceneLag = (vert: SceneVert) => {
         skitten = true;
       }
       if (grunn === 'falt' && (!anker.equals(vert.klatrer.position) || ankerSkala !== vert.klatrer.scale.x)) {
+        skitten = true;
+      }
+      const vri = grunn === 'falt' ? fallVri(vert) * (anim?.navn === 'fall' && !rolig ? mykt(anim.t / 0.6) : 1) : 0;
+      if (Math.abs(vri - holder.rotation.y) > 0.005) {
+        holder.rotation.y = vri;
         skitten = true;
       }
       if (t === null && iTur) {
@@ -359,8 +429,10 @@ export const lagFigurer: LagSceneLag = (vert: SceneVert) => {
 
     avslutt() {
       dod = true;
+      gjester.avslutt();
       fjernDrive();
       fig.avslutt();
+      holder.removeFromParent();
     },
   };
 };

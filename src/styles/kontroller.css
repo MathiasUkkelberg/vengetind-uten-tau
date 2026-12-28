@@ -16,7 +16,8 @@
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   clip-path: polygon(var(--hogg) 0, 100% 0, 100% calc(100% - var(--hogg)), calc(100% - var(--hogg)) 100%, 0 100%, 0 var(--hogg));
-  transition: transform 150ms, background-color 150ms;
+  /* Only movement is animated: a fading colour passes through unreadable mixes when a button is enabled. */
+  transition: transform 150ms;
 }
 
 .knapp[data-variant='primar'] {
@@ -267,4 +268,356 @@
   20% { transform: translate(-6px, 2px); }
   45% { transform: translate(5px, 3px); }
   70% { transform: translate(-3px, 1px); }
+}
+
+/* ---------- Sound: upper left on the mountain, on every screen ---------- */
+.lydknapp {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: var(--gneis);
+  color: var(--sno);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.lydknapp::before {
+  content: '';
+  width: 24px;
+  height: 24px;
+  background: currentColor;
+  -webkit-mask: url('./bilder/lyd-paa.svg') center / contain no-repeat;
+  mask: url('./bilder/lyd-paa.svg') center / contain no-repeat;
+}
+.lydknapp[aria-pressed='false'] {
+  color: var(--gneis-tekst);
+}
+.lydknapp[aria-pressed='false']::before {
+  -webkit-mask-image: url('./bilder/lyd-av.svg');
+  mask-image: url('./bilder/lyd-av.svg');
+}
+/* Below the HUD when there is one. */
+.app:has(> .hud:not([hidden])) .lydknapp {
+  top: calc(max(6px, env(safe-area-inset-top)) + 62px);
+}
+@container app (max-height: 500px) {
+  .app:has(> .hud:not([hidden])) .lydknapp {
+    top: calc(max(4px, env(safe-area-inset-top)) + 52px);
+  }
+}
+@container app (min-width: 900px) {
+  .lydknapp {
+    left: 28px;
+  }
+  .app:has(> .hud:not([hidden])) .lydknapp {
+    top: 108px;
+  }
+}
+
+/* ---------- The pack: items lie on the mountain, lower right, above the panel ---------- */
+.sekk {
+  display: flex;
+  gap: 8px;
+  align-self: flex-end;
+  /* clear of the panel's broken edge */
+  margin: 0 max(10px, env(safe-area-inset-right)) 16px 0;
+}
+.sekk:empty {
+  margin: 0;
+}
+.sekk-ting {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: var(--gneis);
+  color: var(--sno);
+  font: inherit;
+  font-weight: 750;
+  font-stretch: 108%;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  transition: transform 150ms;
+}
+.utstyr-ikon {
+  display: block;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  background: center / contain no-repeat;
+}
+[data-utstyr='kalk'] .utstyr-ikon,
+[data-utstyr='kalk'] ~ .utstyr-ikon {
+  background-image: url('./bilder/kalk.svg');
+}
+[data-utstyr='proteinshake'] .utstyr-ikon,
+[data-utstyr='proteinshake'] ~ .utstyr-ikon {
+  background-image: url('./bilder/proteinshake.svg');
+}
+[data-utstyr='formelsamling'] .utstyr-ikon,
+[data-utstyr='formelsamling'] ~ .utstyr-ikon {
+  background-image: url('./bilder/formelsamling.svg');
+}
+[data-utstyr='skifeller'] .utstyr-ikon,
+[data-utstyr='skifeller'] ~ .utstyr-ikon {
+  background-image: url('./bilder/skifeller.svg');
+}
+[data-utstyr='termos'] .utstyr-ikon,
+[data-utstyr='termos'] ~ .utstyr-ikon {
+  background-image: url('./bilder/termos.svg');
+}
+.sekk-ting:active:not(:disabled),
+.lydknapp:active {
+  transform: translateY(2px) scale(0.96);
+}
+.sekk-ting:focus-visible,
+.lydknapp:focus-visible {
+  outline: 3px solid var(--kartlav);
+  outline-offset: -4px;
+}
+.sekk-ting:disabled,
+.sekk-ting[aria-disabled='true']:not([aria-pressed='true']) {
+  background: #454a52;
+  cursor: default;
+}
+.sekk-ting:disabled .utstyr-ikon,
+.sekk-ting[aria-disabled='true']:not([aria-pressed='true']) .utstyr-ikon {
+  opacity: 0.4;
+}
+/* In effect (the shake waiting for a slip). */
+.sekk-ting[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 3px var(--kartlav);
+}
+
+/* ---------- Protest sits inside the slip message, so it costs no height ---------- */
+.melding[data-type]:has(.protest) {
+  position: relative;
+  min-height: 36px;
+  padding-right: 6.5rem;
+}
+.protest {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  min-width: 5.75rem;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  background: var(--sno);
+  color: var(--gneis);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: var(--tykk);
+  font-stretch: 108%;
+  translate: 0 -50%;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+/* A thumb-sized target around a small button; it ends well above the answer field. */
+.protest::before {
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
+}
+.protest:active {
+  background: var(--kartlav);
+}
+.protest:focus-visible {
+  outline: 3px solid var(--kartlav);
+  outline-offset: 1px;
+}
+.protest:disabled {
+  background: var(--sno-skygge);
+  color: var(--sva);
+}
+
+/* ---------- Choices in a dialog. The input covers the whole row, so the row is the control ---------- */
+.valg {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-top: 6px;
+  padding: 4px 10px 4px 4px;
+  background: var(--sno-skygge);
+  cursor: pointer;
+}
+.valg input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.valg-tekst {
+  flex: 1;
+  min-width: 0;
+  padding-left: 6px;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  white-space: pre-line;
+}
+/* A name on the first line, what it does below. */
+.valg-tekst::first-line {
+  font-size: 1rem;
+  font-weight: 800;
+}
+.valg .utstyr-ikon,
+.figur-bilde {
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  background-color: var(--gneis-lys);
+  background-size: 36px 36px;
+}
+.figur-bilde {
+  display: block;
+  background: linear-gradient(to bottom, #9fb3c8, var(--sno)) center / cover no-repeat;
+}
+[data-figur='pal'] ~ .figur-bilde,
+.figur-bilde[data-figur='pal'] {
+  background: url('./bilder/pal.svg') bottom / 44px 44px no-repeat, linear-gradient(to bottom, #9fb3c8, var(--sno));
+}
+[data-figur='bendik'] ~ .figur-bilde,
+.figur-bilde[data-figur='bendik'] {
+  background: url('./bilder/bendik.svg') bottom / 44px 44px no-repeat, linear-gradient(to bottom, #9fb3c8, var(--sno));
+}
+[data-figur='sunniva'] ~ .figur-bilde,
+.figur-bilde[data-figur='sunniva'] {
+  background: url('./bilder/sunniva.svg') bottom / 44px 44px no-repeat, linear-gradient(to bottom, #9fb3c8, var(--sno));
+}
+[data-figur='turid'] ~ .figur-bilde,
+.figur-bilde[data-figur='turid'] {
+  background: url('./bilder/turid.svg') bottom / 44px 44px no-repeat, linear-gradient(to bottom, #9fb3c8, var(--sno));
+}
+/* The mark: an empty cut square, filled and ticked when chosen. */
+.valg::after {
+  content: '';
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--sva);
+}
+.valg:has(input:checked) {
+  background: var(--kartlav);
+}
+.valg:has(input:checked)::after {
+  border: 0;
+  background: var(--gneis);
+  clip-path: polygon(8% 52%, 24% 36%, 42% 54%, 80% 14%, 96% 30%, 42% 88%);
+}
+.valg:active {
+  translate: 0 1px;
+}
+.valg:has(input:focus-visible) {
+  outline: 3px solid var(--gneis);
+  outline-offset: -3px;
+}
+.valg:has(input:disabled) {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--sno-skygge);
+  color: var(--sva);
+  cursor: default;
+}
+.valg:has(input:disabled) input {
+  cursor: default;
+}
+.valg:has(input:disabled) :is(.figur-bilde, .utstyr-ikon) {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.valg:has(input:disabled)::after {
+  visibility: hidden;
+}
+/* A full pack only means "no more": the items you didn't take stay in colour and readable. */
+.valg:has(input[type='checkbox']:disabled) {
+  background: var(--sno-skygge);
+  box-shadow: none;
+}
+.valg:has(input[type='checkbox']:disabled) .utstyr-ikon {
+  filter: none;
+  opacity: 1;
+}
+.valg:has(input[type='checkbox']:disabled)::after {
+  visibility: visible;
+  border: 2px dashed var(--stein);
+}
+
+/* ---------- Settings: a switch and a slider ---------- */
+.bryter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bryter input {
+  order: 1;
+  flex-shrink: 0;
+  width: 56px;
+  height: 30px;
+  appearance: none;
+  background: linear-gradient(var(--sno), var(--sno)) 3px center / 24px 24px no-repeat var(--sva);
+  cursor: pointer;
+  transition: background-position var(--bevegelse);
+}
+.bryter input:checked {
+  background-position: 29px center;
+  background-color: var(--fjord);
+}
+.skyver {
+  display: grid;
+  min-height: 48px;
+  font-weight: 700;
+}
+.skyver input {
+  width: 100%;
+  height: 40px;
+  appearance: none;
+  background: linear-gradient(var(--sva), var(--sva)) center / 100% 6px no-repeat;
+  cursor: pointer;
+}
+.skyver input::-webkit-slider-thumb {
+  width: 22px;
+  height: 32px;
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  background: var(--fjord);
+}
+.skyver input::-moz-range-thumb {
+  width: 22px;
+  height: 32px;
+  border: 0;
+  border-radius: 0;
+  background: var(--fjord);
+}
+.bryter input:focus-visible,
+.skyver input:focus-visible {
+  outline: 3px solid var(--gneis);
+  outline-offset: 2px;
+}
+.bryter input:disabled,
+.skyver input:disabled {
+  opacity: 0.45;
+  cursor: default;
 }

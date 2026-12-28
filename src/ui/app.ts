@@ -1,28 +1,38 @@
 // Connects the engine to the screens, the input and the listeners (scene, figures, fx, sound).
 // DOM first, listeners after: feedback is on screen in the same task as the key press.
 import balanseFil from '../data/balance.json';
+import { LANSERINGSDATO } from '../data/lansering';
 import { lastBank } from '../data/lastbank';
-import { lagMotor, osloDato } from '../engine/index';
+import {
+  dagensSeed, gyldigTilstand, lagMotor, lesDuell, lesFremgang, oppdaterFremgang, osloDato, turNummer,
+} from '../engine/index';
 import { matcher, normaliser } from '../matching/index';
 import {
-  VARIGHET, fallMoh, snuMoh,
-  type Balanse, type Bank, type Handling, type Hendelse, type Lyd, type Motor, type ReplikkNokkel,
-  type SkjermNavn, type Terreng, type Tilstand,
+  VARIGHET, landingMoh, snuMoh, turidPaaHylle,
+  type Balanse, type Bank, type DialogNavn, type Fremgang, type Handling, type Hendelse, type Lyd, type Modus,
+  type Motor, type Replikk, type ReplikkNokkel, type SkjermNavn, type Terreng, type Tilstand, type Utstyr,
 } from '../contracts';
-import { finn, fokuser, knapp, lag, settAttr, settTekst } from './dom';
+import { lagDialoger, type ValgtModus } from './dialoger';
+import { finn, fokuser, klikk, knapp, lag, settAttr, settTekst, vern } from './dom';
 import { lagFjell } from './fjell';
 import { folgFlate, friFlate } from './flate';
 import { lagHylleSkjerm, vaerTekst } from './hylle';
-import { lagKlatreSkjerm } from './klatring';
-import { lagLagring } from './lagring';
+import { holdFokus, lagKlatreSkjerm } from './klatring';
+import { lagLagring, type Lagret, type Plass } from './lagring';
 import { lagLyttere } from './lyttere';
+import { lesSeed, modusFor, velgStart, type Duell, type StartValg } from './modus';
 import { lagResultatSkjerm } from './resultat';
-import { etikett, lagReplikkvelger, t, uten } from './tekst';
+import { kanBrukes, utstyrNavn } from './sekk';
+import { etikett, lagReplikkvelger, t, tekster, uten } from './tekst';
 
 const balanse = balanseFil as Balanse;
 /** The climber pops up out of the snow about 2.8 s after the fall starts, a little after VARIGHET.fall. */
 const FALL_FOR_RESULTAT = VARIGHET.fall + 700;
-const FIGUR = 'pal';
+/** A long wrong answer is cut in the message, so the panel keeps its height. The field has all of it. */
+const MAKS_I_MELDING = 24;
+const DOBBELTTRYKK_MS = 500;
+/** A longer answer leaves no room for "Spenstig!": the message would take a third line on a narrow phone. */
+const MAKS_MED_SKRYT = 18;
 
 /** When one action gives several events, the first of these that applies gets the spoken line. */
 const PRIORITET: readonly ReplikkNokkel[] = [
@@ -31,6 +41,11 @@ const PRIORITET: readonly ReplikkNokkel[] = [
 ];
 /** Small talk: only now and then, so there is never a joke on every move. */
 const SMAPRAT: ReadonlySet<ReplikkNokkel> = new Set(['riktigLav', 'grepValgt']);
+
+const kort = (tekst: string): string => {
+  const tegn = Array.from(tekst);
+  return tegn.length > MAKS_I_MELDING ? `${tegn.slice(0, MAKS_I_MELDING - 1).join('')}…` : tekst;
+};
 
 export function lagApp(app: HTMLElement, params: URLSearchParams) {
   const redusert = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -47,21 +62,24 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
   const hudUvaer = finn('.hud-uvaer', app);
   const pause = finn('.pause', app);
   const opplesning = finn('.kun-skjermleser', app);
+  const lydknapp = finn<HTMLButtonElement>('.lydknapp', app);
 
   // ---------- Static text ----------
   const mohTall = finn('span', hudMoh);
   const [forMoh = '', etterMoh = ''] = t('hud.moh').split('{moh}');
   hudMoh.replaceChildren(forMoh, mohTall, etterMoh);
-  hudPumpe.setAttribute('aria-label', uten(t('hud.pumpe').replace('%', '')));
+  lydknapp.setAttribute('aria-label', t('lyd.knapp'));
 
   const startskjerm = skjermer.start;
   const undertekst = finn('.undertekst', startskjerm);
-  const startknapp = finn<HTMLButtonElement>('.knapp', startskjerm);
+  const startTur = finn('.start-tur', startskjerm);
+  const startknapp = finn<HTMLButtonElement>('[data-handling="start"]', startskjerm);
+  const startmeny = finn('.start-meny', startskjerm);
   const bunntekst = finn('.bunntekst', startskjerm);
   bunntekst.replaceChildren(lag('p', {}, t('start.advarsel')), lag('p', {}, t('start.terrengdata')));
 
-  const fortsett = knapp('fortsett', 'primar', t('pause.fortsett'));
-  pause.replaceChildren(lag('p', {}, t('pause.tittel')), fortsett);
+  const fortsettKnapp = knapp('fortsett', 'primar', t('pause.fortsett'));
+  pause.replaceChildren(lag('p', {}, t('pause.tittel')), fortsettKnapp);
   pause.setAttribute('role', 'dialog');
   pause.setAttribute('aria-modal', 'true');
   pause.setAttribute('aria-label', etikett('pause.tittel'));
@@ -69,8 +87,9 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
   // ---------- State ----------
   const lyttere = lagLyttere();
   const fjell = lagFjell(app, fjellElement, lyttere, redusert);
-  const lagring = lagLagring();
-  const replikkFor = lagReplikkvelger(FIGUR);
+  const lagring = lagLagring(undefined, balanse.sekk.antall);
+  const seed = lesSeed(params.get('seed'));
+  let replikkFor = lagReplikkvelger('pal');
   let motor: Motor | undefined;
   let bank: Bank | undefined;
   let tilstand: Tilstand | null = null;
@@ -78,21 +97,30 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
   let pauset = false;
   let beroring = false;
   let visHint = false;
+  const hintVist = new Set<string>();
   let pratetSist = false;
-  let hylleLinje = '';
-  let sluttLinje = '';
+  let hylleLinje: Replikk | undefined;
+  let sluttLinje: Replikk | undefined;
   let vistMoh = 0;
   let utsatt: { timer: ReturnType<typeof setTimeout>; kjor: () => void; tidligst: number } | undefined;
   let lyd: Lyd | undefined;
   let har3d = false;
+  /** The duel link waiting on the start screen, and the one the current run is played against. */
+  let ventende: Duell | undefined;
+  let ugyldigDuell = false;
+  let duell: Duell | undefined;
+  /** Progress from before the ending, put back if a protest saves the run. */
+  let fremgangFor: Fremgang | undefined;
+  let nytt: string[] = [];
 
-  const klatring = lagKlatreSkjerm(skjermer.klatring, balanse, { velg, svar, byttGrep });
+  const klatring = lagKlatreSkjerm(skjermer.klatring, balanse, { velg, svar, byttGrep, bruk, protest });
   const hylle = lagHylleSkjerm(skjermer.hylle, balanse, {
     hvil: () => utfor({ type: 'HVIL' }),
     videre: () => utfor({ type: 'KLATRE_VIDERE' }),
     snu: () => utfor({ type: 'SNU' }),
+    bruk,
   });
-  const resultat = lagResultatSkjerm(skjermer.resultat);
+  const resultat = lagResultatSkjerm(skjermer.resultat, { igjen, protest, tilStart, lesOpp });
 
   // ---------- Drawing ----------
   function tegnPumpe(): void {
@@ -100,11 +128,17 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
     app.style.setProperty('--pumpe', (pumpe / 100).toFixed(3));
     settAttr(app, 'data-pumpe', pumpe >= 95 ? '95' : pumpe >= 80 ? '80' : pumpe >= 50 ? '50' : 'rolig');
     const heltall = String(Math.floor(pumpe));
-    if (hudPumpe.getAttribute('aria-valuenow') !== heltall) {
+    // In Marinpartiet the forearm is a pressure gauge.
+    const tekst = t(tilstand?.seksjon === 2 ? 'hud.trykk' : 'hud.pumpe', { pumpe: heltall });
+    if (hudPumpe.getAttribute('aria-valuetext') !== tekst) {
       hudPumpe.setAttribute('aria-valuenow', heltall);
-      hudPumpe.setAttribute('aria-valuetext', t('hud.pumpe', { pumpe: heltall }));
+      hudPumpe.setAttribute('aria-valuetext', tekst);
+      hudPumpe.setAttribute('aria-label', uten(tekst.replace(/\d+|%|\bbar\b/g, '')));
     }
   }
+
+  const kanProtestere = (s: Tilstand): boolean =>
+    !!motor && !!s.sisteGlipp && !s.harProtestert && motor.reduser(s, { type: 'PROTEST' }).tilstand !== s;
 
   function tegn(): void {
     const s = tilstand;
@@ -115,11 +149,14 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
     app.style.setProperty('--uvaer', s ? (s.vatt ? 1 : Math.min(1, s.minutter / s.uvaerMin)).toFixed(3) : '0');
     tegnPumpe();
     if (!s) return;
+    settAttr(app, 'data-modus', s.modus);
     settTekst(hudUvaer, vaerTekst(s));
     const q = s.fase === 'svarer' && s.aktivt ? bank?.hent(s.aktivt.sporsmalId) : undefined;
-    klatring.tegn(s, q);
-    if (s.fase === 'velgGrep' || s.fase === 'svarer') visSkjerm('klatring');
-    else if (s.fase === 'hylle') {
+    klatring.tegn(s, q, kanProtestere(s));
+    if (s.fase === 'velgGrep' || s.fase === 'svarer') {
+      avbrytUtsatt();
+      visSkjerm('klatring');
+    } else if (s.fase === 'hylle') {
       if (synlig === 'hylle') tegnHylle(s);
       else senere(VARIGHET.flytt, () => visSkjerm('hylle'));
     } else {
@@ -130,7 +167,8 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
     }
   }
 
-  const tegnHylle = (s: Tilstand) => hylle.vis(s, hylleLinje, visHint && s.seksjon === 0 ? t('hint.hylle') : '');
+  const tegnHylle = (s: Tilstand) =>
+    hylle.vis(s, hylleLinje, visHint && s.seksjon === 0 ? t('hint.hylle') : '');
 
   /**
    * Lets the climber arrive, fall or look around before the screen changes. A tap or Enter skips the wait, but not
@@ -164,14 +202,23 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
     synlig = navn;
     for (const [n, element] of Object.entries(skjermer)) element.hidden = n !== navn;
     hud.hidden = navn === 'start' || navn === 'resultat';
+    if (navn === 'klatring') klatring.vernGrep();
     if (navn === 'hylle' && tilstand) {
       hylle.vern();
       tegnHylle(tilstand);
       fokuser(hylle.tittel);
-      // The hints have done their job once somebody has reached a ledge.
-      lagring.skriv({ hintSett: true });
+      // The hints have done their job once somebody has reached the second ledge.
+      if (tilstand.seksjon >= 1) lagring.skriv({ hintSett: true });
     } else if (navn === 'resultat' && tilstand?.resultat && bank) {
-      resultat.vis(tilstand.resultat, bank, sluttLinje);
+      const r = tilstand.resultat;
+      let duellTekst = '';
+      if (duell && r.modus === 'duell') {
+        const forskjell = r.moh - duell.data.moh || r.stil - duell.data.stil;
+        const nokkel = forskjell > 0 ? 'duell.vant' : forskjell < 0 ? 'duell.tapte' : 'duell.likt';
+        duellTekst = t(nokkel, { moh: duell.data.moh, stil: duell.data.stil });
+      }
+      resultat.vis(r, bank, { linje: sluttLinje, duell: duellTekst, nytt, protest: kanProtestere(tilstand) });
+      for (const tekst of [duellTekst, ...nytt]) if (tekst) lesOpp(tekst);
       fokuser(resultat.tittel);
     }
     requestAnimationFrame(malFriFlate);
@@ -186,10 +233,13 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
     if (synlig === 'start') {
       med(startskjerm.querySelector('.tittel'), 'topp');
       med(undertekst, 'topp');
+      if (startTur.textContent) med(startTur, 'topp');
       med(startknapp, 'bunn');
+      med(startmeny, 'bunn');
       med(bunntekst, 'bunn');
     } else {
       med(skjermer[synlig].querySelector(synlig === 'klatring' ? '.panel' : `.${synlig}`), 'panel');
+      if (synlig === 'klatring') med(skjermer.klatring.querySelector('.sekk'), app.dataset.tastatur === 'oppe' ? 'panel' : 'bunn');
     }
     const flate = friFlate(fjellElement.getBoundingClientRect(), dekker);
     if (flate.bredde > 40 && flate.hoyde > 40) fjell.settFriFlate(flate);
@@ -198,6 +248,7 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
   /** Read out politely: cleared first, so the same sentence is announced again. */
   let koe: string[] = [];
   function lesOpp(tekst: string): void {
+    if (!tekst) return;
     if (!koe.length) {
       opplesning.textContent = '';
       setTimeout(() => {
@@ -221,8 +272,7 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
       case 'pumpeTerskel': return `pumpe${h.niva}`;
       case 'uvaerNaermerSeg': return 'uvaerNaermerSeg';
       case 'uvaerTraff': return 'uvaerTraff';
-      // Tante Turid overtakes you on every other ledge.
-      case 'hylleNadd': return h.seksjon % 2 ? 'turid' : 'hylle';
+      case 'hylleNadd': return turidPaaHylle(h.seksjon, s.figur) ? 'turid' : 'hylle';
       case 'hvilte': return 'hvilte';
       case 'videre': return h.seksjon === 2 ? 'marin' : 'videre';
       case 'ferdig': return h.resultat.utfall;
@@ -230,34 +280,55 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
     }
   }
 
-  function velgLinje(hendelser: readonly Hendelse[], s: Tilstand): string {
+  function velgLinje(hendelser: readonly Hendelse[], s: Tilstand): Replikk | undefined {
     const nokler = hendelser.map((h) => replikkNokkel(h, s));
     const nokkel = PRIORITET.find((n) => nokler.includes(n));
-    if (!nokkel || (SMAPRAT.has(nokkel) && (pratetSist || Math.random() < 0.5))) return '';
+    if (!nokkel || (SMAPRAT.has(nokkel) && (pratetSist || Math.random() < 0.5))) return undefined;
     return replikkFor(nokkel);
+  }
+
+  /** Each hint once per run, and only until the player has seen them all (hintSett). */
+  function hintFor(hendelser: readonly Hendelse[], s: Tilstand): string {
+    if (!visHint) return '';
+    const en = (nokkel: 'hint.velgGrep' | 'hint.svar' | 'hint.riktig' | 'hint.sekk'): string => {
+      if (hintVist.has(nokkel)) return '';
+      hintVist.add(nokkel);
+      return t(nokkel);
+    };
+    let hint = '';
+    for (const h of hendelser) {
+      if (h.type === 'grepVist' && s.seksjon === 0 && !s.logg.length) hint = en('hint.velgGrep');
+      else if (h.type === 'grepVist' && s.seksjon === 1 && s.steg === 0) hint = en('hint.riktig');
+      else if (h.type === 'grepValgt' && s.seksjon === 0 && s.logg.length === 1) hint = en('hint.svar');
+    }
+    const klatrer = s.fase === 'velgGrep' || s.fase === 'svarer';
+    if (!hint && klatrer && s.pumpe >= 50 && s.sekk.some((u) => u !== 'termos' && kanBrukes(u, s))) {
+      hint = en('hint.sekk');
+    }
+    return hint;
   }
 
   function behandle(hendelser: readonly Hendelse[]): void {
     const s = tilstand!;
     const linje = velgLinje(hendelser, s);
-    const forsteTur = visHint && s.seksjon === 0;
-    let hint = '';
+    const hint = hintFor(hendelser, s);
+    const lagres: Partial<Lagret> = {};
     let svarfeil = false;
     let nyFaseGrep = false;
+    let tingMelding = '';
+    let reddet = false;
 
     for (const h of hendelser) {
       switch (h.type) {
         case 'grepVist':
           nyFaseGrep = true;
-          if (forsteTur && !s.logg.length) hint = t('hint.velgGrep');
           break;
         case 'grepValgt':
           klatring.tomMelding();
-          if (forsteTur && s.logg.length === 1) hint = t('hint.svar');
           break;
         case 'riktig': {
           const tekst = t(h.nesten ? 'svar.nesten' : 'svar.riktig', { svar: h.svar.s });
-          klatring.melding(h.nesten ? 'nesten' : 'riktig', tekst, h.friksjon, h.friksjon >= 4 ? t('svar.spenstig') : '');
+          klatring.melding(h.nesten ? 'nesten' : 'riktig', tekst, h.friksjon, h.friksjon >= 4 && h.svar.s.length <= MAKS_MED_SKRYT ? t('svar.spenstig') : '');
           klatring.tomSvar();
           lesOpp(tekst);
           lesOpp(t(`friksjon.${h.friksjon}`));
@@ -265,50 +336,98 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
           break;
         }
         case 'glipp':
-        case 'brukt': {
-          const tekst = t(`svar.${h.type}`, { svar: h.tekst });
-          klatring.melding(h.type, tekst);
+        case 'brukt':
+          klatring.melding(h.type, t(`svar.${h.type}`, { svar: kort(h.tekst) }));
           svarfeil = true;
-          lesOpp(tekst);
+          lesOpp(t(`svar.${h.type}`, { svar: h.tekst }));
           break;
-        }
         case 'byttet':
           klatring.tomMelding();
           klatring.tomSvar();
           break;
-        case 'pumpeTerskel': lesOpp(t('hud.pumpe', { pumpe: h.niva })); break;
+        case 'utstyrBrukt': {
+          const tekst = t(`sekk.brukt.${h.utstyr}`, {
+            navn: utstyrNavn(h.utstyr), pump: balanse.sekk.kalkPump, hint: h.hint ?? '',
+          });
+          // The letter from Formelsamling has its own line, which stays as long as the question does.
+          if (h.utstyr !== 'formelsamling') tingMelding = tekst;
+          lesOpp(tekst);
+          break;
+        }
+        case 'protestGodtatt': {
+          reddet = h.reddet;
+          const tekst = t(h.reddet ? 'protest.reddet' : 'protest.godtatt', { svar: kort(h.tekst) });
+          klatring.melding('nesten', tekst);
+          klatring.tomSvar();
+          lesOpp(tekst);
+          if (h.reddet && fremgangFor) {
+            // The fall never happened, so neither did its statistics.
+            lagres.fremgang = fremgangFor;
+            fremgangFor = undefined;
+          }
+          break;
+        }
+        case 'pumpeTerskel':
+          lesOpp(t(s.seksjon === 2 ? 'hud.trykk' : 'hud.pumpe', { pumpe: h.niva }));
+          break;
         case 'uvaerNaermerSeg': lesOpp(t('hud.uvaerOm', { min: h.minutterIgjen })); break;
         case 'uvaerTraff': lesOpp(t('hud.uvaerHer')); break;
         case 'hylleNadd':
           hylleLinje = linje;
           lesOpp(t('hylle.tittel', { moh: h.moh }));
           lesOpp(t('hylle.snuGir', { snuMoh: snuMoh(h.seksjon) }));
-          lesOpp(t('hylle.fallGir', { fallMoh: fallMoh(h.seksjon + 1) }));
+          lesOpp(t('hylle.fallGir', { fallMoh: landingMoh(h.seksjon + 1, balanse.fallHyller ?? 1) }));
           break;
         case 'hvilte':
           hylleLinje = linje;
           lesOpp(t('hud.pumpe', { pumpe: Math.floor(h.pumpe) }));
           break;
-        case 'ferdig':
+        case 'ferdig': {
           sluttLinje = linje;
+          fremgangFor = lesFremgang(lagring.les().fremgang);
+          const ny = oppdaterFremgang(fremgangFor, h.resultat);
+          lagres.fremgang = ny.fremgang;
+          lagres.hintSett = true;
+          nytt = [
+            ...(ny.rekord ? [t('resultat.rekord', { moh: h.resultat.moh })] : []),
+            ...ny.nye.map((id) =>
+              t('resultat.nyPrestasjon', { navn: tekster.prestasjoner?.find((p) => p.id === id)?.navn ?? id }),
+            ),
+            // Only for a trip that was counted: a result dated on or before the last one changes nothing.
+            ...(h.resultat.modus === 'dagens' && h.resultat.dato > (fremgangFor.sisteDagens?.dato ?? '') &&
+            ny.fremgang.rekke > 1
+              ? [t('resultat.rekke', { dager: ny.fremgang.rekke })]
+              : []),
+          ];
           // While the climber is still falling, the panel says what happened.
           if (h.resultat.utfall === 'falt') klatring.melding('glipp', t('resultat.falt'));
           lesOpp(t(`resultat.${h.resultat.utfall}`));
           lesOpp(t('resultat.moh', { moh: h.resultat.moh }));
           break;
+        }
       }
     }
+    // Using an item never hides a slip that can still be protested.
+    if (tingMelding && !(klatring.meldingType() === 'glipp' && kanProtestere(s))) klatring.melding('brukt', tingMelding);
 
     // A new hold or a new set of holds wipes the old line; otherwise it stays until there is a new one.
-    if (hint || linje || hendelser.some((h) => h.type === 'grepValgt' || h.type === 'grepVist')) klatring.si(linje, hint);
-    pratetSist = linje !== '';
+    // A line for the ledge or the result is said there, not in the panel first.
+    if (s.fase === 'hylle' || s.fase === 'ferdig') klatring.si(undefined, '');
+    else if (hint || linje || hendelser.some((h) => h.type === 'grepValgt' || h.type === 'grepVist')) {
+      klatring.si(linje, hint);
+    }
+    pratetSist = linje !== undefined;
 
     tegn();
+    lagreTur(lagres);
     for (const h of hendelser) lyttere.hendelse(h, s);
 
+    if (reddet) klatring.vernBytt();
     if (svarfeil && s.fase === 'svarer') klatring.merkSvar();
     // Keep the phone keyboard open between moves; with a keyboard, put focus next to the holds (1, 2, 3 or Tab).
-    if (nyFaseGrep && s.fase === 'velgGrep' && !(beroring && document.activeElement === klatring.felt)) fokuser(klatring.rad);
+    if (nyFaseGrep && s.fase === 'velgGrep' && !(beroring && document.activeElement === klatring.felt)) {
+      fokuser(klatring.rad);
+    }
   }
 
   function utfor(handling: Handling): void {
@@ -339,28 +458,232 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
     if (tilstand?.fase === 'svarer') utfor({ type: 'BYTT_GREP' });
   }
 
-  function nySeed(): number {
-    const fraLenke = params.get('seed') ?? '';
-    const tall = Number(fraLenke);
-    if (/^\d{1,10}$/.test(fraLenke) && tall <= 0xffffffff) return tall;
-    return crypto.getRandomValues(new Uint32Array(1))[0]!;
+  function bruk(utstyr: Utstyr): void {
+    if (synlig === 'klatring' || synlig === 'hylle') utfor({ type: 'BRUK', utstyr });
   }
 
-  function startTur(): void {
-    if (!motor) return;
-    avbrytUtsatt();
-    const steg = motor.start({
-      modus: 'fritur', seed: nySeed(), dato: osloDato(Date.now()), figur: FIGUR, sekk: [], roligTempo: false,
+  let holdFeltTil = 0;
+  function protest(): void {
+    utfor({ type: 'PROTEST' });
+    // Back on the wall (also from the result screen): the keyboard comes up inside the same tap.
+    if (tilstand?.fase === 'svarer') {
+      fokuser(klatring.felt);
+      holdFeltTil = performance.now() + DOBBELTTRYKK_MS;
+    }
+  }
+
+  // ---------- Saved runs ----------
+  const plassFor = (modus: Modus): Plass => (modus === 'dagens' ? 'dagens' : 'annen');
+  const idag = () => osloDato(Date.now());
+  const fremgang = () => lesFremgang(lagring.les().fremgang);
+  /** Also when the clock has gone backwards: the engine counts no trip dated on or before the last one. */
+  const dagensFerdig = () => (fremgang().sisteDagens?.dato ?? '') >= idag();
+
+  /** After every action, and when the page is hidden. A finished run leaves its slot. */
+  function lagreTur(ekstra: Partial<Lagret> = {}): void {
+    if (!tilstand) return;
+    const plass = plassFor(tilstand.modus);
+    const tur =
+      tilstand.fase === 'ferdig' ? undefined : { tilstand, ...(duell && plass === 'annen' ? { duell: duell.kode } : {}) };
+    lagring.skriv({ ...ekstra, [plass]: tur, ...(tur ? { sist: plass } : {}) });
+  }
+
+  /** An unfinished run that can still be played. An old Dagens tur is gone when its date is over. */
+  function lagretTur(plass: Plass): { tilstand: Tilstand; duell: Duell | undefined } | undefined {
+    const tur = lagring.les()[plass];
+    if (!tur || !bank) return undefined;
+    const s = gyldigTilstand(tur.tilstand, bank);
+    // Corrupt, outdated, or a Dagens tur whose date is over: thrown away.
+    if (!s || s.fase === 'ferdig' || plassFor(s.modus) !== plass || (plass === 'dagens' && s.dato !== idag())) {
+      lagring.skriv({ [plass]: undefined });
+      return undefined;
+    }
+    return { tilstand: s, duell: s.modus === 'duell' && tur.duell ? lesKode(tur.duell) : undefined };
+  }
+
+  // ---------- Start screen ----------
+  function lesKode(kode: string): Duell | undefined {
+    const data = lesDuell(kode);
+    return data ? { kode, data } : undefined;
+  }
+  /** The link is untrusted: lesDuell or nothing. */
+  function lesHash(): void {
+    const treff = /^#duell=(.*)$/s.exec(location.hash);
+    if (!treff) return;
+    let kode = '';
+    try {
+      kode = decodeURIComponent(treff[1]!);
+    } catch {
+      // Broken escapes: invalid like any other rubbish.
+    }
+    ventende = lesKode(kode);
+    ugyldigDuell = !ventende;
+  }
+
+  const startValg = (): StartValg =>
+    velgStart({
+      seed,
+      duell: ventende,
+      dagens: lagretTur('dagens')?.tilstand,
+      annen: lagretTur('annen')?.tilstand,
+      sist: lagring.les().sist,
+      dagensFerdig: dagensFerdig(),
     });
-    tilstand = steg.tilstand;
-    vistMoh = tilstand.moh;
+
+  function visStart(): void {
+    if (!motor || tilstand) return;
+    const v = startValg();
+    const modus = modusFor(v);
+    const turNr = (dato: string) => turNummer(dato, LANSERINGSDATO);
+    let tekst = '';
+    let merke = t('start.klatreFritur');
+    if (v.hva === 'duell') {
+      tekst = t('start.duell', { moh: v.duell.data.moh });
+      merke = t('start.taDuell');
+    } else if (v.hva === 'fortsett') {
+      const s = v.tilstand;
+      tekst = s.modus === 'dagens' ? t('start.dagens', { turNr: s.turNr ?? turNr(s.dato) }) : t(`del.tur.${s.modus}`);
+      merke = t('start.fortsett');
+    } else if (v.hva === 'dagens') {
+      tekst = t('start.dagens', { turNr: turNr(idag()) });
+      merke = t('start.klatre');
+    } else if (v.hva === 'fritur' && dagensFerdig()) {
+      tekst = t('start.dagensFerdig', { moh: fremgang().sisteDagens!.moh });
+    }
+    if (ugyldigDuell && v.hva !== 'duell') tekst = t('start.duellUgyldig');
+    settTekst(startTur, tekst);
+    settTekst(startknapp, merke);
+    settAttr(app, 'data-modus', modus);
+  }
+
+  // ---------- Starting, resuming, leaving ----------
+  function forbered(s: Tilstand): void {
+    avbrytUtsatt();
+    tilstand = s;
+    vistMoh = s.moh;
     settTekst(mohTall, String(vistMoh));
     visHint = !lagring.les().hintSett;
+    hintVist.clear();
     pratetSist = false;
+    hylleLinje = sluttLinje = undefined;
+    fremgangFor = undefined;
+    nytt = [];
+    replikkFor = lagReplikkvelger(s.figur);
+    klatring.nySekk(s.proteinshakeAktiv ? [...s.sekk, 'proteinshake'] : s.sekk);
     klatring.tomMelding();
     klatring.tomSvar();
+    klatring.si(undefined, '');
+  }
+
+  function nyTur(modus: Modus): void {
+    if (!motor) return;
+    const mot = modus === 'duell' ? ventende : undefined;
+    if (modus === 'duell' && !mot) return;
+    const dato = mot?.data.dato ?? idag();
+    const l = lagring.les();
+    const steg = motor.start({
+      modus,
+      seed: mot ? mot.data.seed
+        : modus === 'dagens' ? dagensSeed(dato)
+        : (seed ?? crypto.getRandomValues(new Uint32Array(1))[0]!),
+      dato,
+      ...(modus === 'dagens' ? { turNr: turNummer(dato, LANSERINGSDATO) } : {}),
+      figur: l.figur === 'turid' && !fremgang().topper ? 'pal' : l.figur,
+      sekk: l.sekk,
+      roligTempo: l.rolig,
+    });
+    duell = mot;
+    if (mot) {
+      ventende = undefined;
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+    ugyldigDuell = false;
+    forbered(steg.tilstand);
     behandle(steg.hendelser);
   }
+
+  /** Reloading is not thinking time: the question only comes back with the tap, and pump goes on from where it was. */
+  function fortsettTur(plass: Plass): void {
+    const tur = lagretTur(plass);
+    if (!tur) return visStart();
+    const s = tur.tilstand;
+    duell = tur.duell;
+    forbered(s);
+    if (s.fase === 'hylle') {
+      hylleLinje = replikkFor('hylle');
+      visSkjerm('hylle');
+    }
+    if (s.sisteGlipp) klatring.melding('glipp', t('svar.glipp', { svar: kort(s.sisteGlipp.tekst) }));
+    behandle([{ type: 'turStartet', figur: s.figur }]);
+    if (s.fase === 'svarer') fokuser(klatring.felt);
+    else if (s.fase === 'velgGrep') fokuser(klatring.rad);
+  }
+
+  function startValgt(): void {
+    const v = startValg();
+    if (v.hva === 'fortsett') fortsettTur(v.plass);
+    else nyTur(modusFor(v));
+  }
+
+  function startFraOppsett(modus: ValgtModus): void {
+    if (ventende) nyTur('duell');
+    else if (modus === 'fritur') nyTur('fritur');
+    else if (lagretTur('dagens')) fortsettTur('dagens');
+    else nyTur(dagensFerdig() ? 'fritur' : 'dagens');
+  }
+
+  /** "Prøv igjen" / "Ta en fritur". An unfinished Fritur from before is picked up again, not thrown away. */
+  function igjen(): void {
+    if (seed === undefined && lagretTur('annen')) fortsettTur('annen');
+    else nyTur('fritur');
+  }
+
+  function tilStart(): void {
+    tilstand = null;
+    duell = undefined;
+    tegn();
+    visSkjerm('start');
+    visStart();
+    vern([startknapp]);
+    fokuser(startknapp);
+  }
+
+  // ---------- Menu, dialogs and sound ----------
+  function lydEndret(): void {
+    const l = lagring.les();
+    lydknapp.setAttribute('aria-pressed', String(l.lyd));
+    settAttr(app, 'data-dempet', l.lyd ? undefined : 'true');
+    try {
+      lyd?.settDempet(!l.lyd);
+      lyd?.settVolum('effekter', l.effekter / 10);
+      lyd?.settVolum('musikk', l.musikk / 10);
+    } catch (feil) {
+      console.warn('lyd feilet', feil);
+    }
+  }
+  holdFokus(lydknapp);
+  klikk(lydknapp, () => {
+    lagring.skriv({ lyd: !lagring.les().lyd });
+    lydEndret();
+  });
+
+  const dialoger = lagDialoger(app, {
+    les: lagring.les,
+    skriv: lagring.skriv,
+    fremgang,
+    antall: balanse.sekk.antall,
+    klar: () => !!motor,
+    oppsett: () => ({ dagensFerdig: dagensFerdig(), duell: !!ventende, dagensPaabegynt: !!lagretTur('dagens') }),
+    start: startFraOppsett,
+    lydEndret,
+  });
+  startmeny.replaceChildren(
+    ...(['oppsett', 'statistikk', 'innstillinger', 'om'] satisfies DialogNavn[]).map((navn) => {
+      const k = knapp(navn, 'stille', t(`start.${navn}`));
+      klikk(k, () => dialoger.aapne(navn));
+      return k;
+    }),
+  );
 
   // ---------- Pause ----------
   function settPause(paa: boolean): void {
@@ -370,12 +693,23 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
     skjermer.klatring.inert = paa;
     hud.inert = paa;
     finn('.sporsmal', skjermer.klatring).hidden = paa;
-    if (paa) fokuser(fortsett);
+    if (paa) fokuser(fortsettKnapp);
     else if (tilstand?.fase === 'svarer') fokuser(klatring.felt);
   }
-  fortsett.addEventListener('click', () => settPause(false));
+  fortsettKnapp.addEventListener('click', () => settPause(false));
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && tilstand?.fase === 'svarer') settPause(true);
+    if (!document.hidden) return visStart(); // The date may have changed.
+    if (tilstand?.fase === 'svarer') settPause(true);
+    if (tilstand && tilstand.fase !== 'ferdig') lagreTur();
+  });
+  window.addEventListener('pagehide', () => {
+    if (tilstand && tilstand.fase !== 'ferdig') lagreTur();
+  });
+  // Never interrupts a run: the link waits for the start screen.
+  window.addEventListener('hashchange', () => {
+    lesHash();
+    visStart();
+    malFriFlate();
   });
 
   // ---------- Input ----------
@@ -391,6 +725,12 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
     beroring = e.pointerType === 'touch';
     hoppSelv();
   }, true);
+  // The second half of a double tap on "Protester" lands wherever the new screen put something: the field keeps focus.
+  for (const type of ['pointerdown', 'mousedown']) {
+    document.addEventListener(type, (e) => {
+      if (performance.now() < holdFeltTil && e.target !== klatring.felt) e.preventDefault();
+    }, true);
+  }
   document.addEventListener('keydown', (e) => {
     laasOpp();
     if (e.key === 'Enter' && e.repeat) return e.preventDefault();
@@ -403,10 +743,9 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
       fokuser(klatring.felt);
     }
   });
-  resultat.igjen.addEventListener('click', startTur);
-  startknapp.addEventListener('click', () => {
+  klikk(startknapp, () => {
     if (startknapp.dataset.handling === 'prov-igjen') void lastInn();
-    else startTur();
+    else startValgt();
   });
 
   // ---------- Loading: silhouette and button, then the questions, then the 3D scene ----------
@@ -434,16 +773,19 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
       startknapp.disabled = false;
       return;
     }
-    settTekst(startknapp, t('start.klatre'));
+    visStart();
     startknapp.disabled = false;
+    malFriFlate();
     if (params.get('visning') === '2d') return;
     // Without WebGL the 2D view simply stays; last3d has already said why in the console.
     har3d = await fjell.last3d(mockTerreng);
     if (har3d) malFriFlate();
   }
 
+  lesHash();
   fjell.vis2d();
   tegn();
+  lydEndret();
   folgFlate(app, malFriFlate);
   if (typeof ResizeObserver === 'function') {
     const observator = new ResizeObserver(() => malFriFlate());
@@ -453,6 +795,7 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
     .then((modul) => {
       lyd = modul.lagLyd();
       lyttere.legg(lyd);
+      lydEndret();
     })
     .catch((feil) => console.warn('lyd er ikke tilgjengelig', feil));
   void lastInn();

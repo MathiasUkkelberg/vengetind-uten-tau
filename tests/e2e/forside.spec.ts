@@ -42,6 +42,7 @@ test('@forside fits from 320 px and in landscape', async ({ page }) => {
 test('@forside first load stays inside the transfer budget', async ({ page }) => {
   const bodies: Promise<number>[] = [];
   page.on('response', (r) => {
+    if (r.status() === 304) return; // a revalidated file: no body is sent again
     bodies.push(
       r.body().then((b) => {
         const text = /text|javascript|json|svg|xml/.test(r.headers()['content-type'] ?? '');

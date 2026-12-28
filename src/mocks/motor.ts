@@ -2,7 +2,7 @@
 // Not the exact rules: motor writes those. BRUK and PROTEST do nothing here.
 import balanseFil from '../data/balance.json';
 import {
-  SEKSJONER, TOPP_MOH, fallMoh, snuMoh,
+  SEKSJONER, TOPP_MOH, landingMoh, snuMoh,
   type Balanse, type Friksjon, type GrepTilbud, type Hendelse, type LagMotor, type Matcher, type Resultat,
   type Sporsmal, type Steg, type Tilstand, type Utfall,
 } from '../contracts';
@@ -30,7 +30,7 @@ export function lagMockMotor(avh: Partial<Parameters<LagMotor>[0]> = {}) {
   const spor = (id: string) => (bank.hent(id) ?? MOCK_BANK.hent(id))!;
 
   const ferdig = (t: Tilstand, utfall: Utfall, h: Hendelse[]): Steg => {
-    const moh = utfall === 'topp' ? TOPP_MOH : utfall === 'snudde' ? snuMoh(t.seksjon) : fallMoh(t.seksjon);
+    const moh = utfall === 'topp' ? TOPP_MOH : utfall === 'snudde' ? snuMoh(t.seksjon) : landingMoh(t.seksjon, b.fallHyller ?? 1);
     const stil =
       utfall === 'falt' ? Math.round(t.stil * b.stil.fallFaktor) : t.stil + (utfall === 'topp' ? b.stil.topp : b.stil.snu);
     const resultat: Resultat = {
@@ -140,7 +140,10 @@ export function lagMockMotor(avh: Partial<Parameters<LagMotor>[0]> = {}) {
       if (t.fase === 'svarer') {
         if (h.type === 'SVAR') return svar(t, h.tekst);
         if (h.type === 'TIKK' && h.dt > 0) {
-          const fart = b.grep[t.aktivt!.grep].pumpPerSek * (t.roligTempo ? b.roligTempoFaktor : 1);
+          const fart =
+            b.grep[t.aktivt!.grep].pumpPerSek *
+            (t.roligTempo ? b.roligTempoFaktor : 1) *
+            (b.seksjonPumpFaktor?.[t.seksjon] ?? 1);
           return pump(t, h.dt * fart * (t.vatt ? b.uvaer.pumpFaktor : 1), []);
         }
         if (h.type === 'BYTT_GREP') {

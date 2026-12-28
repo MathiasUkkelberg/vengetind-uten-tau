@@ -1,5 +1,6 @@
 // Poses as plain numbers, so any two can be blended. No three.js here.
 // The climber faces −Z (the rock). Right side = +X = screen right. Angles in radians.
+import type { Figur } from '../contracts';
 
 /** [out from the body, forward, extra bend out at elbow/knee, extra bend forward] */
 export type Lem = [number, number, number, number];
@@ -66,6 +67,68 @@ export const HENG: Positur = {
   beinH: [0.85, 0.15, -1.0, -0.15],
   beinV: [0.22, -0.05, -0.12, 0],
 };
+
+/** How each climber hangs: Pål slouches, Bendik flexes, Sunniva is square to the wall, Turid strolls. */
+export const HENG_FOR: Record<Figur, Positur> = {
+  pal: HENG,
+  bendik: {
+    ...HENG,
+    kropp: [0, 0.02, 0.04, 0, 0, 0],
+    rygg: [-0.08, 0.02, 0.15, 0],
+    armH: [2.2, -0.25, 1.0, 0],
+    armV: [1.55, -0.25, 1.55, 0],
+  },
+  sunniva: {
+    ...HENG,
+    kropp: [0, 0, 0.02, 0, 0, 0],
+    rygg: [0.02, 0, 0.3, 0],
+    beinH: [0.65, 0.1, -0.75, -0.1],
+    beinV: [0.3, -0.05, -0.2, 0],
+  },
+  turid: {
+    ...HENG,
+    kropp: [0, -0.02, 0.03, 0.18, 0, -0.02],
+    rygg: [0, 0.04, 0.2, -0.12],
+    armH: [2.6, -0.2, 0.2, 0],
+    armV: [1.0, -0.2, 0.55, 0],
+    beinH: [0.5, 0.1, -0.55, -0.1],
+    beinV: [0.14, -0.05, -0.08, 0],
+  },
+};
+
+/** Out of the snow and back on the wall: low, both hands up, after a protest. */
+export const KLATRE_OPP: Positur = {
+  kropp: [0, -0.3, 0.08, 0, 0, 0],
+  rygg: [0.25, 0, 0.45, 0],
+  armH: [2.95, -0.2, 0.1, 0],
+  armV: [2.75, -0.2, 0.25, 0],
+  beinH: [0.9, 0.4, -1.4, -0.3],
+  beinV: [0.3, 0.1, -0.5, -0.1],
+};
+
+/** Standing with a cup of coffee held out. */
+export const BY_PAA_KAFFE: Positur = {
+  kropp: [0, 0, 0, Math.PI, 0, 0],
+  rygg: [0.06, 0, -0.05, -0.1],
+  armH: [0.35, 1.35, 0, 0.2],
+  armV: [0.9, 0, -1.7, 0],
+  beinH: [0.14, 0, -0.04, 0],
+  beinV: [0.14, 0, -0.04, 0],
+};
+
+/** A steady walk, `fase` in radians. `yaw` −π/2 walks towards +X. */
+export function gange(fase: number, yaw: number): Positur {
+  const s = Math.sin(fase);
+  const c = Math.cos(fase);
+  return {
+    kropp: [0, Math.abs(c) * 0.025, 0, yaw, 0, 0],
+    rygg: [0.12, s * 0.04, 0, 0],
+    armH: [0.16, -s * 0.55, 0, 0.5],
+    armV: [0.16, s * 0.55, 0, 0.5],
+    beinH: [0.03, s * 0.55, 0, -Math.max(0, c) * 0.9],
+    beinV: [0.03, -s * 0.55, 0, -Math.max(0, -c) * 0.9],
+  };
+}
 
 /** First half of a move: full stretch for the next hold. */
 export const STREKK: Positur = {

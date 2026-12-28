@@ -31,3 +31,27 @@ export function settAttr(element: Element, navn: string, verdi: string | undefin
 }
 
 export const fokuser = (element: HTMLElement): void => element.focus({ preventScroll: true });
+
+/** Taps are ignored this long after a screen appears, so the second half of a double tap does nothing. */
+const VERN_MS = 350;
+const vernTid = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+
+/** aria-disabled, not disabled: the buttons stay in the tab order. */
+export function vern(knapper: readonly HTMLElement[]): void {
+  for (const k of knapper) {
+    clearTimeout(vernTid.get(k));
+    k.setAttribute('aria-disabled', 'true');
+    vernTid.set(k, setTimeout(() => k.removeAttribute('aria-disabled'), VERN_MS));
+  }
+}
+
+/**
+ * A click that ignores the second half of a double tap and taps on a protected button.
+ * detail is 0 for Enter and Space: a keyboard can't double tap, so it is never held back.
+ */
+export function klikk(k: HTMLElement, kjor: () => void): void {
+  k.addEventListener('click', (e) => {
+    if (e.detail !== 0 && (e.detail > 1 || k.getAttribute('aria-disabled') === 'true')) return;
+    kjor();
+  });
+}

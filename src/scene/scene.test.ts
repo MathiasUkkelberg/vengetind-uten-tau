@@ -1,16 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { SEKSJONER, tilScene, type Terreng, type Tilstand } from '../contracts';
+import { SEKSJONER, fallSeksjon, landingMoh, tilScene, type Terreng, type Tilstand } from '../contracts';
 import { dekod, pakkUt } from '../terrain/pakke';
 import { SKYLINE } from '../terrain/skyline';
 import { lagTerreng } from '../terrain/terreng';
-import { lesSyn, uvaerStyrke } from './felles';
+import { hopper, lesSyn, uvaerStyrke } from './felles';
 import {
-  fallKamera, folgKamera, friHoyde, lagBane, projiser, ser, startKamera, toppKamera, vidKamera,
+  HYLLE_MARG, fallKamera, folgKamera, friHoyde, klatrerSted, lagBane, medPanel, projiser, ser, startKamera, toppKamera,
+  vidKamera,
   type Kamera, type Landskap, type Sete, type Vek,
 } from './kamera';
 import { lagRute, netthoyder } from './rute';
 import { flanker } from './silhuett';
+import { skyflate } from './skyhav';
+import { skyFront, skyHoyde } from './vaer';
 
 /** Phone, desktop/reference and the strip left above an open keyboard. */
 const ASPEKTER = [390 / 700, 760 / 470, 375 / 90];
@@ -115,7 +118,7 @@ describe('other shots', () => {
         expect(iBildet(k, klatrer(s.tilI), a, 0.85), `ledge ${s.id}`).toBe(true);
       }
       for (const s of SEKSJONER.slice(1)) {
-        const til = SEKSJONER[s.id - 1]!.fraI;
+        const til = SEKSJONER[fallSeksjon(s.id, 2)]!.fraI;
         const k = fallKamera(landskap, bane, s.tilI - 5, til, a, naer);
         expect(friHoyde(landskap, kamPos(k), 40)).toBe(true);
         expect(iBildet(k, klatrer(til), a, 0.85), `fall from ${s.id}`).toBe(true);
@@ -123,11 +126,93 @@ describe('other shots', () => {
     }
   });
 
-  it('circles the summit above the terrain', () => {
-    for (let v = 0; v < 2 * Math.PI; v += 0.1) {
-      const k = toppKamera(landskap, bane, v);
-      expect(friHoyde(landskap, kamPos(k), 40)).toBe(true);
-      expect(iBildet(k, landskap.topp, 390 / 700)).toBe(true);
+  it('leaves room beside the climber on the ledges', () => {
+    for (const a of ASPEKTER) {
+      for (const s of SEKSJONER.slice(0, 5)) {
+        const x = projiser(vidKamera(landskap, bane, s.tilI, a), klatrer(s.tilI), a)![0];
+        expect(Math.abs(x), `ledge ${s.id}`).toBeLessThanOrEqual(HYLLE_MARG + 0.01);
+      }
+    }
+  });
+
+  it('keeps the climber on the top of the mountain all the way round', () => {
+    // The strip above the result panel, a phone and a desktop.
+    for (const [bredde, hoyde] of [[390, 166], [390, 640], [920, 810]] as const) {
+      const a = bredde / hoyde;
+      for (let v = 0; v < 2 * Math.PI; v += 0.1) {
+        const k = toppKamera(landskap, bane, v);
+        expect(friHoyde(landskap, kamPos(k), 40)).toBe(true);
+        const sted = klatrerSted(landskap, 300, k, hoyde);
+        expect(Math.hypot(sted.x - landskap.topp[0], sted.z - landskap.topp[2])).toBeLessThan(0.01);
+        expect(sted.y).toBeCloseTo(landskap.topp[1], 2);
+        const fot: Vek = [sted.x, sted.y, sted.z];
+        const hode: Vek = [sted.x, sted.y + sted.skala, sted.z];
+        expect(ser(landskap, kamPos(k), hode)).toBe(true);
+        expect(iBildet(k, fot, a, 0.9) && iBildet(k, hode, a, 0.9), `${bredde}x${hoyde} at ${v.toFixed(1)}`).toBe(true);
+      }
+    }
+  });
+
+  it('moves the climber towards a docked panel, and clear of the corner buttons above one', () => {
+    for (let i = 0; i <= 275; i += 5) {
+      for (const [a, side] of [[920 / 810, true], [390 / 480, false], [375 / 90, false]] as const) {
+        const k = folgKamera(landskap, bane, i, a);
+        const ny = medPanel(k, landskap, i, a, side);
+        const x = projiser(ny, klatrer(i), a)![0];
+        if (side) expect(x, `${i}`).toBeGreaterThan(projiser(k, klatrer(i), a)![0] - 0.001);
+        else expect(x, `${i}`).toBeLessThanOrEqual(0.45);
+        expect(iBildet(ny, klatrer(i), a, 0.85)).toBe(true);
+        if (iBildet(k, klatrer(i + 25), a, 0.94)) expect(iBildet(ny, klatrer(i + 25), a, 0.95)).toBe(true);
+      }
+    }
+  });
+});
+
+describe('sea of clouds', () => {
+  it('covers its whole disc once, with no holes or needles near the summit', () => {
+    const p = skyflate();
+    let areal = 0;
+    for (let i = 0; i < p.length; i += 9) {
+      const ax = p[i]!, az = p[i + 2]!, bx = p[i + 3]!, bz = p[i + 5]!, cx = p[i + 6]!, cz = p[i + 8]!;
+      const a = Math.abs((bx - ax) * (cz - az) - (cx - ax) * (bz - az)) / 2;
+      areal += a;
+      const lengst = Math.max(Math.hypot(bx - ax, bz - az), Math.hypot(cx - bx, cz - bz), Math.hypot(ax - cx, az - cz));
+      if (lengst < 800) expect((2 * a) / lengst / lengst).toBeGreaterThan(0.08);
+    }
+    // A disc of radius ~16 km: overlaps or gaps would show in the area.
+    expect(areal / (Math.PI * 16000 ** 2)).toBeGreaterThan(0.85);
+    expect(areal / (Math.PI * 16000 ** 2)).toBeLessThan(1.15);
+  });
+});
+
+describe('storm clouds', () => {
+  it('close in steadily from the west', () => {
+    for (let u = 0.05; u <= 1; u += 0.05) expect(skyFront(u)).toBeGreaterThan(skyFront(u - 0.05));
+    expect(skyHoyde(0, uvaerStyrke(150))).toBeGreaterThan(0.2);
+    expect(skyHoyde(Math.PI, uvaerStyrke(60))).toBeLessThan(0);
+    expect(skyHoyde(Math.PI, 1)).toBeGreaterThan(1);
+  });
+
+  it('are in the picture an hour before they arrive, all along the route', () => {
+    const u = uvaerStyrke(60);
+    for (const a of ASPEKTER) {
+      for (let i = 0; i <= 300; i++) {
+        const k = folgKamera(landskap, bane, i, a);
+        // The last metres look down on the top, with no sky in the picture: there the grey light has to do.
+        if (k.stigning + Math.atan(k.tanV) < 0.15) {
+          expect(i).toBeGreaterThan(280);
+          continue;
+        }
+        let synlig = false;
+        for (let az = -Math.PI; az < Math.PI && !synlig; az += 0.05) {
+          const fraVest = Math.acos(-Math.sin(az));
+          for (let y = 0.08; y < skyHoyde(fraVest, u) && !synlig; y += 0.02) {
+            const flat = Math.sqrt(1 - y * y);
+            synlig = iBildet(k, [k.x + Math.sin(az) * flat * 1e5, k.y + y * 1e5, k.z + Math.cos(az) * flat * 1e5], a);
+          }
+        }
+        expect(synlig, `at ${i}, aspect ${a.toFixed(2)}`).toBe(true);
+      }
     }
   });
 });
@@ -163,10 +248,28 @@ describe('what the views read from the state', () => {
     expect(lesSyn(t({ moh: 1488, fase: 'hylle' }))).toMatchObject({ indeks: 243, paHylle: true });
   });
 
-  it('puts a fall on the ledge below the last one and the summit at the end', () => {
-    const resultat = (utfall: string) => ({ utfall }) as Tilstand['resultat'];
-    expect(lesSyn(t({ fase: 'ferdig', resultat: resultat('falt') })).indeks).toBe(SEKSJONER[2]!.fraI);
-    expect(lesSyn(t({ fase: 'ferdig', resultat: resultat('topp') })).indeks).toBe(300);
+  const ferdig = (seksjon: number, utfall: string, moh: number) =>
+    lesSyn(t({ seksjon, fase: 'ferdig', resultat: { utfall, moh } as Tilstand['resultat'] }));
+
+  it('lands a fall where the result says, whatever the rule, and ends at the summit', () => {
+    for (const hyller of [1, 2]) {
+      for (const s of SEKSJONER.slice(1)) {
+        const moh = landingMoh(s.id, hyller);
+        const syn = ferdig(s.id, 'falt', moh);
+        expect(syn.indeks, `fall from ${s.id}`).toBe(SEKSJONER[fallSeksjon(s.id, hyller)]!.fraI);
+        expect(syn.moh).toBe(moh);
+      }
+    }
+    expect(ferdig(5, 'topp', 1852).indeks).toBe(300);
+  });
+
+  it('jumps when a run is new, resumed or saved by a Protest, and moves otherwise', () => {
+    const klatrer = lesSyn(t({ moh: 1300 }));
+    const falt = ferdig(3, 'falt', 622);
+    expect(hopper(lesSyn(null), klatrer, false)).toBe(true);
+    expect(hopper(falt, klatrer, true)).toBe(true);
+    expect(hopper(klatrer, falt, true)).toBe(false);
+    expect(hopper(klatrer, lesSyn(t({ moh: 1400 })), true)).toBe(false);
   });
 
   it('shows the storm well before it arrives', () => {

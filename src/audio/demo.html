@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lyddemo</title>
+    <style>
+      body { font: 16px/1.5 system-ui, sans-serif; margin: 1rem; }
+      button { min-height: 44px; margin: 0 .25rem .25rem 0; padding: 0 .75rem; }
+      label { display: inline-block; margin-right: 1rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Lyddemo</h1>
+    <p id="status"></p>
+    <h2>Enkeltlyder</h2>
+    <div id="lyder"></div>
+    <h2>Tilstand (vind, puls, vær, musikk)</h2>
+    <p>
+      <label>Seksjon <input id="seksjon" type="range" min="0" max="5" value="0" /></label>
+      <label>Pump <input id="pumpe" type="range" min="0" max="100" value="0" /></label>
+      <label><input id="vatt" type="checkbox" /> Uvær</label>
+      <label><input id="dempet" type="checkbox" /> Dempet</label>
+    </p>
+    <p>
+      <label>Effekter <input id="effekter" type="range" min="0" max="10" value="8" /></label>
+      <label>Musikk <input id="musikk" type="range" min="0" max="10" value="6" /></label>
+    </p>
+    <p><button id="maal">Mål toppnivå med alt på samtidig</button> <output id="topp"></output></p>
+    <script type="module" src="./demo.ts"></script>
+  </body>
+</html>

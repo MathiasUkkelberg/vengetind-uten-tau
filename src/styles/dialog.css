@@ -1,0 +1,173 @@
+/* Native dialogs, opened from the start screen: a sheet of snow over a darkened mountain. */
+.dialog {
+  width: min(100% - 16px, 30rem);
+  max-height: calc(var(--synlig-hoyde, 100dvh) - 24px);
+  margin: auto; /* the global reset takes away the browser's centring */
+  border: 0;
+  background: var(--sno);
+  color: var(--gneis);
+  overflow: hidden;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+/* No display on a closed dialog: it would show. Layout belongs to the content. */
+.dialog::backdrop {
+  background: rgb(35 38 43 / 0.72);
+}
+.dialog[open] {
+  animation: opp var(--bevegelse);
+}
+.dialog-innhold {
+  max-height: calc(var(--synlig-hoyde, 100dvh) - 24px);
+  padding: 16px 16px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* A row that gets focus must not end up behind "Lukk" or the button stuck to the foot. */
+  scroll-padding-block: 56px 72px;
+}
+.dialog h2 {
+  margin-bottom: 10px;
+  font-size: 1.375rem;
+  font-weight: 900;
+  font-stretch: var(--bred);
+  line-height: 1.1;
+}
+.dialog p {
+  margin-block: 8px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.dialog a {
+  display: inline-block;
+  min-height: 24px;
+  margin-right: 16px;
+  font-weight: 700;
+}
+.dialog fieldset {
+  min-width: 0;
+  margin-bottom: 14px;
+  border: 0;
+}
+.dialog legend {
+  font-size: 0.9375rem;
+  font-weight: var(--tykk);
+  font-stretch: var(--bred);
+}
+.dialog h2:focus {
+  outline: none; /* ui moves focus here to place the reader */
+}
+.dialog h3 {
+  margin-top: 14px;
+  font-size: 0.9375rem;
+  font-weight: var(--tykk);
+  font-stretch: var(--bred);
+}
+/* "Lukk" sits in the corner of the sheet, outside the scrolling, so it never leaves. */
+.dialog-innhold > [data-handling='lukk'] {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  min-height: 44px;
+  padding: 4px 10px;
+  background: var(--sno);
+}
+.dialog h2 {
+  min-height: 36px;
+  padding-right: 4.5rem;
+}
+/*
+ * The way on stays in reach however long the list is. A snow frame hides what scrolls behind, so the cut corners
+ * are painted here instead of clipped.
+ */
+.dialog-innhold > .knapp[data-variant='primar'] {
+  position: sticky;
+  bottom: -8px;
+  z-index: 2;
+  display: block;
+  width: calc(100% + 32px);
+  margin: 0 -16px -8px;
+  border: solid var(--sno);
+  border-width: 8px 16px;
+  background:
+    linear-gradient(135deg, var(--sno) 7px, transparent 0),
+    linear-gradient(-45deg, var(--sno) 7px, transparent 0),
+    var(--kartlav);
+  clip-path: none;
+}
+.dialog-innhold > .knapp[data-variant='primar']:disabled {
+  background: #454a52;
+}
+.dialog-innhold > .knapp:focus-visible {
+  outline-color: var(--gneis);
+}
+.dialog:focus,
+.dialog-innhold:focus {
+  outline: none;
+}
+
+/* ---------- Statistics ---------- */
+.stat-tall {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+  border-block: 3px solid var(--gneis);
+  padding-block: 6px;
+}
+.stat-tall:has(> div) {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+}
+.stat-tall dt {
+  align-self: center;
+  color: var(--sva);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.stat-tall dd {
+  font-size: 1.375rem;
+  font-weight: var(--tykk);
+  font-stretch: var(--bred);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.stat-tall > div dd {
+  text-align: left;
+}
+
+.prestasjoner {
+  margin-block: 10px;
+  list-style: none;
+}
+.prestasjon {
+  position: relative;
+  margin-top: 6px;
+  padding: 8px 10px 8px 44px;
+  box-shadow: inset 0 0 0 2px var(--sno-skygge);
+  color: var(--sva);
+  font-size: 0.875rem;
+  line-height: 1.35;
+  white-space: pre-line;
+}
+.prestasjon::first-line {
+  font-size: 1rem;
+  font-weight: 800;
+}
+/* The mark is a summit: outlined until it is yours. */
+.prestasjon::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: 10px;
+  width: 26px;
+  height: 22px;
+  background: #b9c3ca;
+  clip-path: polygon(0 100%, 38% 8%, 52% 34%, 64% 24%, 100% 100%);
+}
+.prestasjon[data-tatt='true'] {
+  background: var(--kartlav);
+  box-shadow: none;
+  color: var(--gneis);
+}
+.prestasjon[data-tatt='true']::before {
+  background: var(--gneis);
+}

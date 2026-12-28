@@ -1,6 +1,8 @@
-// Dev server only: /vengetind-uten-tau/src/figures/demo.html. Big view plus an inset where the climber is 40 px tall.
+// Dev server only: /vengetind-uten-tau/src/figures/demo.html. All four climbers, both guests and every effect.
+// Big view plus an inset where the climber is 40 px tall. ekte.html shows the same on the real mountain.
 import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshLambertMaterial, PerspectiveCamera, BoxGeometry, Scene, WebGLRenderer } from 'three';
-import type { Hendelse, Resultat, SceneLag, SceneVert, Tilstand } from '../contracts';
+import type { Figur, Hendelse, Resultat, SceneLag, SceneVert, Tilstand } from '../contracts';
+import { lagEffekter } from '../fx';
 import { lagMockMotor, lagMockTerreng, spillAv } from '../mocks';
 import { lagFigurer } from './index';
 
@@ -32,10 +34,16 @@ scene.add(verden, klatrer);
 
 const kamera = new PerspectiveCamera(30, 1, 0.1, 100);
 const terreng = lagMockTerreng();
-// The demo has no real slope under the anchor, so pretend the ground is 2.3 climber heights down.
-// On a fall it moves the anchor 1.6 down, the way the scene moves it down the route.
+// No real slope here: the ground is at the feet, and 2.3 climber heights down under a fall. On a fall the demo
+// moves the anchor 1.6 down, the way the scene moves it down the route. One goat spot to the upper right.
 let fallTid = 0;
-const demoTerreng = { ...terreng, hoyde: () => -2.3 };
+const demoTerreng = {
+  ...terreng,
+  plasser: [{ hva: 'geit' as const, seksjon: 1, x: 0.85, y: 0.2, moh: 0.55 }],
+  hoyde: () => (tilstand.resultat?.utfall === 'falt' ? -2.3 : 0),
+  // The summit is right here, too.
+  posisjon: () => ({ x: 0, y: 0, moh: 0, distanse: 0, helning: 0 }),
+};
 
 let rammer = 0;
 let rolig = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -47,7 +55,16 @@ const vert = (): SceneVert => ({
 const motor = lagMockMotor();
 const start = motor.start({ modus: 'fritur', seed: 1, dato: '2026-12-27', figur: 'pal', sekk: [], roligTempo: false }).tilstand;
 let tilstand: Tilstand = { ...start, fase: 'svarer' };
-let lag: SceneLag = lagFigurer(vert());
+const lagBegge = (): SceneLag => {
+  const v = vert();
+  const lagene = [lagFigurer(v), lagEffekter(v)];
+  return {
+    hendelse: (h, t) => lagene.forEach((l) => l.hendelse(h, t)),
+    ramme: (dt, t) => lagene.forEach((l) => l.ramme(dt, t)),
+    avslutt: () => lagene.forEach((l) => l.avslutt()),
+  };
+};
+let lag: SceneLag = lagBegge();
 let stopp: (() => void) | undefined;
 let vidt = false;
 
@@ -61,12 +78,12 @@ const ferdig = (utfall: 'topp' | 'snudde' | 'falt') => {
 const tilbake = () => {
   stopp?.();
   stopp = undefined;
-  sett({ fase: 'svarer', resultat: undefined });
+  sett({ fase: 'svarer', resultat: undefined, seksjon: 0, logg: [] });
 };
 const nyttLag = () => {
   tilbake();
   lag.avslutt();
-  lag = lagFigurer(vert());
+  lag = lagBegge();
 };
 
 const nav = document.querySelector('nav')!;
@@ -77,14 +94,32 @@ const knapp = (navn: string, gjor: () => void) => {
   b.onclick = gjor;
   nav.append(b);
 };
+for (const figur of ['pal', 'bendik', 'sunniva', 'turid'] as const satisfies readonly Figur[]) {
+  knapp(figur, () => {
+    tilbake();
+    sett({ figur });
+    send({ type: 'turStartet', figur });
+  });
+}
 knapp('heng', () => {
   tilbake();
-  send({ type: 'turStartet', figur: 'pal' });
+  send({ type: 'turStartet', figur: tilstand.figur });
 });
 knapp('riktig', () => {
   tilbake();
-  send({ type: 'riktig' } as Hendelse);
+  send({ type: 'riktig', friksjon: 2 } as Hendelse);
 });
+knapp('friksjon 5', () => {
+  tilbake();
+  send({ type: 'riktig', friksjon: 5 } as Hendelse);
+});
+knapp('kalk', () => send({ type: 'utstyrBrukt', utstyr: 'kalk' }));
+knapp('tre glipp', () => {
+  tilbake();
+  sett({ logg: [{ sporsmalId: 'x', seksjon: 0, grep: 'jugg', kategori: 'fjell', glipp: 3, avvist: [], byttet: false }] });
+  send({ type: 'glipp', tekst: 'x', kostnad: 12, pumpe: tilstand.pumpe });
+});
+knapp('uvær', () => sett({ vatt: !tilstand.vatt }));
 knapp('glipp', () => {
   tilbake();
   send({ type: 'glipp', tekst: 'x', kostnad: 12, pumpe: tilstand.pumpe });
@@ -96,6 +131,10 @@ knapp('rist', () => {
 knapp('hylle', () => {
   tilbake();
   sett({ fase: 'hylle' });
+});
+knapp('hylle med Turid', () => {
+  nyttLag();
+  sett({ fase: 'hylle', seksjon: 1 });
 });
 knapp('hvil', () => {
   sett({ fase: 'hylle' });

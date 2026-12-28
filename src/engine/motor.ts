@@ -1,8 +1,8 @@
 // The game rules as a pure reducer (docs/GAME_DESIGN.md §1–5 and §12, ops/specs/phase-1.md "Rules the docs left open").
 // No DOM, no clock, no unseeded randomness. Numbers come from balance.json. States are plain JSON and never mutated.
 import {
-  SEKSJONER, TOPP_MOH, fallMoh, snuMoh,
-  type Friksjon, type GrepTilbud, type Hendelse, type LagMotor, type Resultat, type Sporsmal, type Steg,
+  SEKSJONER, TOPP_MOH, landingMoh, snuMoh,
+  type Balanse, type Friksjon, type GrepTilbud, type Hendelse, type LagMotor, type Resultat, type Sporsmal, type Steg,
   type Tilstand, type Utfall, type Utstyr,
 } from '../contracts';
 import { erstattApnet, lagPlan, lagPool, type Plan, type Pool } from './plan';
@@ -22,6 +22,23 @@ function uten(t: Tilstand, ...felt: Valgfri[]): Tilstand {
   // Deleting a key that isn't there still costs V8 its fast object layout, and the bot makes millions of states.
   for (const navn of felt) if (navn in kopi) delete kopi[navn];
   return kopi;
+}
+
+/** What a run that ends now is worth. Also how a saved `resultat` is checked (gyldig.ts). */
+export function lagResultat(t: Tilstand, utfall: Utfall, b: Balanse): Resultat {
+  const moh =
+    utfall === 'topp' ? TOPP_MOH : utfall === 'snudde' ? snuMoh(t.seksjon) : landingMoh(t.seksjon, b.fallHyller ?? 1);
+  const stil =
+    utfall === 'falt' ? Math.round(t.stil * b.stil.fallFaktor) : t.stil + (utfall === 'topp' ? b.stil.topp : b.stil.snu);
+  return {
+    utfall, moh, stil,
+    seksjon: t.seksjon,
+    tak: t.logg.filter((l) => l.svar !== undefined).length,
+    glipp: t.logg.reduce((n, l) => n + l.glipp, 0),
+    seed: t.seed, dato: t.dato, modus: t.modus, figur: t.figur, roligTempo: t.roligTempo, vatt: t.vatt,
+    ...(t.turNr === undefined ? {} : { turNr: t.turNr }),
+    logg: t.logg, protester: t.protester,
+  };
 }
 
 export const lagMotor: LagMotor = ({ bank, matcher, normaliser, balanse: b }) => {
@@ -61,18 +78,7 @@ export const lagMotor: LagMotor = ({ bank, matcher, normaliser, balanse: b }) =>
   const maksPumpe = (seksjon: number) => (seksjon === 0 ? b.anmarsjMaksPump : b.maksPump);
 
   const ferdig = (t: Tilstand, utfall: Utfall, h: Hendelse[]): Steg => {
-    const moh = utfall === 'topp' ? TOPP_MOH : utfall === 'snudde' ? snuMoh(t.seksjon) : fallMoh(t.seksjon);
-    const stil =
-      utfall === 'falt' ? Math.round(t.stil * b.stil.fallFaktor) : t.stil + (utfall === 'topp' ? b.stil.topp : b.stil.snu);
-    const resultat: Resultat = {
-      utfall, moh, stil,
-      seksjon: t.seksjon,
-      tak: t.logg.filter((l) => l.svar !== undefined).length,
-      glipp: t.logg.reduce((n, l) => n + l.glipp, 0),
-      seed: t.seed, dato: t.dato, modus: t.modus, figur: t.figur, roligTempo: t.roligTempo,
-      ...(t.turNr === undefined ? {} : { turNr: t.turNr }),
-      logg: t.logg, protester: t.protester,
-    };
+    const resultat = lagResultat(t, utfall, b);
     // moh and stil in the state stay as they were; the ending lives in `resultat` (see Tilstand).
     return { tilstand: { ...t, fase: 'ferdig', resultat }, hendelser: [...h, { type: 'ferdig', resultat }] };
   };
@@ -310,7 +316,8 @@ export const lagMotor: LagMotor = ({ bank, matcher, normaliser, balanse: b }) =>
           const fart =
             b.grep[t.aktivt!.grep].pumpPerSek *
             (t.roligTempo ? b.roligTempoFaktor : 1) *
-            (t.vatt ? b.uvaer.pumpFaktor : 1);
+            (t.vatt ? b.uvaer.pumpFaktor : 1) *
+            (b.seksjonPumpFaktor?.[t.seksjon] ?? 1);
           const steg = endrePumpe(t, h.dt * fart, []);
           return steg.tilstand.pumpe === t.pumpe ? ingen : steg;
         }

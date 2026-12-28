@@ -75,6 +75,45 @@
   transition: width var(--bevegelse), background-color var(--bevegelse);
 }
 
+/*
+ * Marinpartiet: the same place and size, but a manometer on a hose. --pumpe drives the fill and the needle.
+ * The labels say TRYKK; the number is still the pump.
+ */
+[data-seksjon='2'] .hud-pumpe::before {
+  background-image: url('./bilder/manometer.svg');
+}
+[data-seksjon='2'] .hud-pumpe::after {
+  content: 'TRYKK\A' attr(aria-valuenow);
+}
+[data-seksjon='2'] .hud-pumpe-fyll {
+  width: 100%;
+  background: radial-gradient(circle at 133px 15px, var(--sno) 13.5px, transparent 14px);
+  -webkit-mask: none;
+  mask: none;
+}
+[data-seksjon='2'] .hud-pumpe-fyll::before,
+[data-seksjon='2'] .hud-pumpe-fyll::after {
+  content: '';
+  position: absolute;
+  background: var(--pumpefarge);
+}
+[data-seksjon='2'] .hud-pumpe-fyll::before {
+  top: 9px;
+  left: 2px;
+  width: calc(var(--pumpe, 0) * 108px);
+  height: 12px;
+  transition: width var(--bevegelse);
+}
+[data-seksjon='2'] .hud-pumpe-fyll::after {
+  left: 131.5px;
+  bottom: 15px;
+  width: 3px;
+  height: 12px;
+  transform: rotate(calc(-135deg + var(--pumpe, 0) * 270deg));
+  transform-origin: 50% 100%;
+  transition: transform var(--bevegelse);
+}
+
 .hud-uvaer {
   grid-area: uvaer;
   justify-self: end;

@@ -1,5 +1,5 @@
 {
-  "phase": 1,
+  "phase": 2,
   "content": {
     "minTotalByPhase": { "0": 0, "1": 30, "2": 120 },
     "minPerFileFromPhase": 2,
@@ -27,12 +27,14 @@
       "2": { "jugg": 6, "list": 9, "mikro": 7 }
     }
   },
-  "balance": { "requiredFromPhase": 3, "runs": 20000, "summitMin": 0.35, "summitMax": 0.55,
+  "balance": { "requiredFromPhase": 2, "runs": 20000, "summitMin": 0.35, "summitMax": 0.55,
     "referenceTolerance": 3,
     "reference": {
-      "middels/bareJugg": 22.7, "middels/bareList": 39.5, "middels/bareMikro": 9.4, "middels/taktisk": 46.3,
-      "nybegynner/taktisk": 4.0, "god/taktisk": 79.3, "ekspert/taktisk": 96.2
-    } },
+      "middels/bareJugg": 5.0, "middels/bareList": 30.2, "middels/bareMikro": 9.4, "middels/taktisk": 38.5,
+      "nybegynner/taktisk": 2.7, "god/taktisk": 79.8, "ekspert/taktisk": 94.3
+    },
+    "ledge": { "profile": "middels", "runs": 5000, "upper": [3, 4], "upperMin": 0.1, "upperMax": 0.75,
+      "lower": [1, 2], "lowerMax": 0.05 } },
   "unit": {
     "requiredByPhase": {
       "1": { "engine": 25, "matching": 150, "terrain": 5 }
@@ -41,7 +43,7 @@
   "e2eTagsByPhase": {
     "0": ["@forside"],
     "1": ["@topp", "@fall", "@snu", "@tastatur", "@2d", "@uten-moduler"],
-    "2": ["@protest", "@duell", "@gjenoppta", "@uten-webgl", "@redusert-bevegelse"]
+    "2": ["@protest", "@duell", "@gjenoppta", "@uten-webgl", "@redusert-bevegelse", "@dagens", "@sekk", "@deling"]
   },
   "bundle": { "jsGzipKB": 300, "entryGzipKB": 80, "firstLoadKB": 1200 },
   "network": { "usableMs": 2500, "downloadKbps": 9000, "uploadKbps": 1500, "latencyMs": 170 }

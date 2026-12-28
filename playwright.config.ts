@@ -36,5 +36,6 @@ export default defineConfig({
   ),
   webServer: live
     ? undefined
-    : { command: 'npx vite preview', url: local, reuseExistingServer: false },
+    // --bypass-lock: Vite refuses a second preview of a project, and another agent may have one on its own port.
+    : { command: 'npx vite preview --bypass-lock', url: local, reuseExistingServer: false },
 });

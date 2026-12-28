@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Figurer på fjellet (kun utvikling)</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+      .fjell { position: fixed; inset: 0; }
+      #fri { position: fixed; outline: 1px dashed #d8432e; pointer-events: none; z-index: 2; }
+    </style>
+  </head>
+  <body>
+    <div class="fjell"></div>
+    <div id="fri"></div>
+    <script type="module" src="./ekte.ts"></script>
+  </body>
+</html>

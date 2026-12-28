@@ -1,7 +1,7 @@
 // The 2D view: the skyline from the north, the route and a moving dot. It is the loading view, the `?visning=2d`
 // game view and the fallback without WebGL. No three, no CSS file: it must work before anything else has loaded.
 import { VARIGHET, type LagSilhuett, type Rektangel, type Tilstand } from '../contracts';
-import { lesSyn, myk, type Syn } from './felles';
+import { hopper, lesSyn, myk, type Syn } from './felles';
 
 const NS = 'http://www.w3.org/2000/svg';
 /** Far larger than any view, so sky and ground never end inside the container. */
@@ -68,7 +68,7 @@ export const lagSilhuett: LagSilhuett = ({ element, skyline, redusertBevegelse }
   // Placed at the front of the clouds on every draw: clear there, dense further west.
   const vest = lag('linearGradient', { id: `${id}-vest`, gradientUnits: 'userSpaceOnUse', y1: 0, y2: 0 }, defs);
   for (const [o, a] of [[0, 0], [0.4, 0.7], [1, 0.95]]) {
-    lag('stop', { offset: o!, 'stop-color': '#2f3742', 'stop-opacity': a! }, vest);
+    lag('stop', { offset: o!, 'stop-color': '#55585b', 'stop-opacity': a! }, vest);
   }
 
   lag('rect', { x: -STOR, y: -STOR, width: 2 * STOR, height: 2 * STOR, fill: `url(#${id}-himmel)` }, svg);
@@ -83,7 +83,7 @@ export const lagSilhuett: LagSilhuett = ({ element, skyline, redusertBevegelse }
     }, svg);
   }
   lag('rect', { x: -STOR, y: hoyde - 3, width: 2 * STOR, height: STOR, fill: '#5b616b' }, svg);
-  const morke = lag('rect', { x: -STOR, y: -STOR, width: 2 * STOR, height: 2 * STOR, fill: '#23262b', opacity: 0 }, svg);
+  const morke = lag('rect', { x: -STOR, y: -STOR, width: 2 * STOR, height: 2 * STOR, fill: '#3c3e40', opacity: 0 }, svg);
 
   const punktliste = (p: readonly (readonly [number, number])[]) => p.map(([x, y]) => `${x},${y}`).join(' ');
   const strek = (farge: string, w: number, extra: Record<string, string | number> = {}) =>
@@ -164,13 +164,13 @@ export const lagSilhuett: LagSilhuett = ({ element, skyline, redusertBevegelse }
     vest.setAttribute('x1', String(front));
     vest.setAttribute('x2', String(front + bredde * 0.6));
     skyer.setAttribute('opacity', String(Math.min(1, uvaer * 1.6)));
-    morke.setAttribute('opacity', String(uvaer * 0.28));
+    morke.setAttribute('opacity', String(uvaer * 0.34));
     utsnitt(W, H);
   }
 
   function oppdater(dt: number, t: Tilstand | null): void {
     const nytt = lesSyn(t);
-    const snu = !spill || !t || (nytt.indeks < syn.indeks && nytt.utfall !== 'falt');
+    const snu = !t || hopper(syn, nytt, spill);
     if (nytt.indeks !== syn.indeks || snu) {
       fra = snu ? nytt.indeks : vist;
       if (snu) vist = nytt.indeks;

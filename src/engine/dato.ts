@@ -18,3 +18,13 @@ export const dagensSeed: DagensSeed = (dato) => hash32(dato);
 
 export const turNummer: TurNummer = (dato, lansering) =>
   Math.max(1, Math.round((Date.parse(dato) - Date.parse(lansering)) / 86_400_000) + 1);
+
+/** A real calendar date written 'YYYY-MM-DD', between 2000 and 2099. */
+export function erDato(x: unknown): x is string {
+  if (typeof x !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(x)) return false;
+  const tid = Date.parse(x);
+  return !Number.isNaN(tid) && new Date(tid).toISOString().startsWith(x);
+}
+
+/** Whole days from `fra` to `til`, negative if `til` is earlier. */
+export const dagerMellom = (fra: string, til: string): number => Math.round((Date.parse(til) - Date.parse(fra)) / 86_400_000);

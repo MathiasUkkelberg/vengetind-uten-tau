@@ -1,8 +1,9 @@
 // The player model from inputs/starter/balance_sim_reference.c, playing the real engine. check:balance only, never in
 // the bundle. It runs on a synthetic bank where every question has answers with friksjon 1–5, so it measures rules.
 import type {
-  Balanse, BalanseRad, Bank, Friksjon, GrepType, Matcher, Motor, Simuler, Sporsmal, Tilstand,
+  Balanse, BalanseRad, Bank, Friksjon, GrepType, Matcher, Motor, Simuler, SimulerSnu, SnuRad, Sporsmal, Tilstand,
 } from '../contracts';
+import { snuMoh } from '../contracts';
 import balanseFil from '../data/balance.json';
 import { lagMotor } from './motor';
 import { GREP } from './plan';
@@ -67,7 +68,7 @@ function taktiskValg(t: Tilstand, profil: Profil, b: Balanse): number {
   GREP.forEach((grep, k) => {
     const g = b.grep[grep];
     const sikkerhet = pl.p[k]!;
-    const tid = pl.t[k]! * g.pumpPerSek * vaer;
+    const tid = pl.t[k]! * g.pumpPerSek * vaer * (b.seksjonPumpFaktor?.[t.seksjon] ?? 1);
     const bonus = grep === 'mikro' ? b.mikroFriksjonBonus : 0;
     const f = Math.max(1, (1 + pl.fr) / 2 + bonus - (t.vatt ? b.uvaer.friksjonTap : 0));
     const kostnad =
@@ -84,18 +85,24 @@ function taktiskValg(t: Tilstand, profil: Profil, b: Balanse): number {
   return best;
 }
 
-/** One trip. True if the player reaches the top. */
+/** A stop on a ledge, as the player sees it when deciding: after resting. */
+export interface Besok { seksjon: number; pumpe: number; vatt: boolean }
+export interface Tur { topp: boolean; moh: number; besok: Besok[] }
+
+/** One trip, never turning back. */
 function klatre(
   motor: Motor, bank: Bank, b: Balanse, profil: Profil, strategi: Strategi, seed: number, U: () => number,
-): boolean {
+): Tur {
   const pl = PROFILER[profil];
   const fast = { bareJugg: 0, bareList: 1, bareMikro: 2, taktisk: -1 }[strategi];
   let t = motor.start({ modus: 'fritur', seed, dato: '2026-12-27', figur: 'pal', sekk: [], roligTempo: false }).tilstand;
   let nr = 0;
+  const besok: Besok[] = [];
 
   while (t.fase !== 'ferdig') {
     if (t.fase === 'hylle') {
       if (t.pumpe > HVILER_OVER) t = motor.reduser(t, { type: 'HVIL' }).tilstand;
+      besok.push({ seksjon: t.seksjon, pumpe: t.pumpe, vatt: t.vatt });
       t = motor.reduser(t, { type: 'KLATRE_VIDERE' }).tilstand;
       continue;
     }
@@ -123,19 +130,66 @@ function klatre(
       }
     }
   }
-  return t.resultat!.utfall === 'topp';
+  return { topp: t.resultat!.utfall === 'topp', moh: t.resultat!.moh, besok };
 }
 
-export const simuler: Simuler = (antall) => {
+/** `antall` trips for one row, each row with its own stream. */
+function turer(antall: number, profil: Profil, strategi: Strategi): Tur[] {
   const bank = lagSynteseBank();
   const b: Balanse = balanseFil;
   const motor = lagMotor({ bank, matcher: eksakt, normaliser: (s) => s, balanse: b });
-  return RADER.map(([profile, strategy]) => {
-    const U = mulberry32(hash32(`bot:${profile}:${strategy}`));
-    let topp = 0;
-    for (let i = 0; i < antall; i++) {
-      if (klatre(motor, bank, b, profile, strategy, Math.floor(U() * 4294967296), U)) topp++;
-    }
+  const U = mulberry32(hash32(`bot:${profil}:${strategi}`));
+  return Array.from({ length: antall }, () =>
+    klatre(motor, bank, b, profil, strategi, Math.floor(U() * 4294967296), U),
+  );
+}
+
+export const simuler: Simuler = (antall) =>
+  RADER.map(([profile, strategy]) => {
+    const topp = turer(antall, profile, strategy).filter((x) => x.topp).length;
     return { profile, strategy, runs: antall, summitRate: topp / antall };
   });
-};
+
+/** Ledges worth asking about: after sections 1–4 (883, 1223, 1488 and 1662 moh). */
+const SNUHYLLER = [4, 3, 2, 1] as const;
+/** Pump after resting: under the first, between, above the second. */
+const PUMPEGRUPPER = [8, 18] as const;
+
+const gruppe = (v: Besok) =>
+  `${v.pumpe < PUMPEGRUPPER[0] ? 'lav' : v.pumpe <= PUMPEGRUPPER[1] ? 'middels' : 'hoy'}:${v.vatt ? 'vatt' : 'torr'}`;
+
+/**
+ * Backwards from the top ledge: where the trips in a group end lower on average than the ledge itself, turning back is
+ * right, so from then on those trips count as ending there. `besok` (visits behind the share) is extra, for weighting
+ * ledges together.
+ */
+export function snuAndeler(turliste: readonly Tur[]): { seksjon: number; snuBest: number; besok: number }[] {
+  const verdi = turliste.map((x) => x.moh);
+  const rader = SNUHYLLER.map((seksjon) => {
+    const grupper = new Map<string, number[]>();
+    let alle = 0;
+    turliste.forEach((tur, i) => {
+      const v = tur.besok.find((x) => x.seksjon === seksjon);
+      if (!v) return;
+      alle++;
+      const navn = gruppe(v);
+      const liste = grupper.get(navn);
+      if (liste) liste.push(i);
+      else grupper.set(navn, [i]);
+    });
+    const hylle = snuMoh(seksjon);
+    let snur = 0;
+    for (const liste of grupper.values()) {
+      if (liste.reduce((sum, i) => sum + verdi[i]!, 0) / liste.length >= hylle) continue;
+      snur += liste.length;
+      for (const i of liste) verdi[i] = hylle;
+    }
+    return { seksjon, snuBest: alle ? snur / alle : 0, besok: alle };
+  });
+  return rader.reverse();
+}
+
+export const simulerSnu: SimulerSnu = (antall) =>
+  (Object.keys(PROFILER) as Profil[]).flatMap((profile): SnuRad[] =>
+    snuAndeler(turer(antall, profile, 'taktisk')).map((rad) => ({ profile, ...rad })),
+  );

@@ -16,9 +16,8 @@
   font-size: 0.75rem;
 }
 
-/* The edges of sight turn red. Never takes a tap. */
-.app[data-pumpe='80']::after,
-.app[data-pumpe='95']::after {
+/* The edges of sight turn red, only while climbing. Never takes a tap. */
+.app:is([data-fase='velgGrep'], [data-fase='svarer']):is([data-pumpe='80'], [data-pumpe='95'])::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -26,7 +25,7 @@
   box-shadow: inset 0 0 18px 0 rgb(216 67 46 / 0.6);
   pointer-events: none;
 }
-.app[data-pumpe='95']::after {
+.app:is([data-fase='velgGrep'], [data-fase='svarer'])[data-pumpe='95']::after {
   box-shadow: inset 0 0 0 3px var(--pumpa), inset 0 0 22px 2px rgb(216 67 46 / 0.75);
 }
 
@@ -61,6 +60,7 @@
   background: linear-gradient(to bottom, var(--morgenrode), var(--sno) 260px);
 }
 .app[data-utfall='topp'] .resultat .replikk,
+.app[data-utfall='topp'] .resultat .replikk-hvem,
 .app[data-utfall='topp'] .resultat-tall dt {
   color: var(--gneis);
 }
@@ -77,8 +77,13 @@
     transition-duration: 1ms !important;
   }
   .knapp:active:not(:disabled),
-  .grep:active:not(:disabled) .grep-form {
+  .grep:active:not(:disabled) .grep-form,
+  .sekk-ting:active:not(:disabled),
+  .lydknapp:active {
     transform: none;
+  }
+  .valg:active {
+    translate: none;
   }
 }
 
@@ -88,6 +93,25 @@
   .grep-form {
     forced-color-adjust: none;
     background-color: CanvasText;
+  }
+  [data-seksjon='2'] .hud-pumpe-fyll {
+    background: none;
+  }
+  [data-seksjon='2'] .hud-pumpe-fyll::before,
+  [data-seksjon='2'] .hud-pumpe-fyll::after {
+    background-color: CanvasText;
+  }
+  .lydknapp::before {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+  .bryter input,
+  .skyver input {
+    appearance: auto;
+  }
+  .valg:has(input:checked) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
   }
 }
 

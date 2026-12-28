@@ -41,3 +41,39 @@ export function judgeBalance(rows, rules) {
   }
   return errors;
 }
+
+/**
+ * Phase 2, criterion 1: the ledge has to be a real choice. `snuBest` is the share of visits where turning back is right.
+ * The two upper ledges are judged together, weighted by visits, because a single group at the limit flips between runs.
+ * @param {Array<{ profile: string, seksjon: number, snuBest: number, besok: number }>} rows seksjon 3 is the ledge at 1488 moh
+ */
+export function judgeLedges(rows, rules) {
+  const own = (rows ?? []).filter((r) => r.profile === rules.profile);
+  const find = (seksjon) => own.find((r) => r.seksjon === seksjon);
+  const errors = [];
+  for (const seksjon of [...rules.upper, ...rules.lower]) {
+    const row = find(seksjon);
+    if (!row) errors.push(`ledge after section ${seksjon}: no result for "${rules.profile}"`);
+    else if (!(row.besok > 0)) errors.push(`ledge after section ${seksjon}: no visits ("besok") to weigh by`);
+  }
+  if (errors.length) return errors;
+
+  const upper = rules.upper.map(find);
+  const share = upper.reduce((s, r) => s + r.snuBest * r.besok, 0) / upper.reduce((s, r) => s + r.besok, 0);
+  if (!(share >= rules.upperMin && share <= rules.upperMax)) {
+    errors.push(
+      `turning back is right on ${(share * 100).toFixed(1)} % of visits to the two upper ledges, ` +
+        `must be ${rules.upperMin * 100}-${rules.upperMax * 100} %`,
+    );
+  }
+  for (const seksjon of rules.lower) {
+    const { snuBest } = find(seksjon);
+    if (!(snuBest <= rules.lowerMax)) {
+      errors.push(
+        `turning back is right on ${(snuBest * 100).toFixed(1)} % of visits to the ledge after section ${seksjon}, ` +
+          `at most ${rules.lowerMax * 100} %`,
+      );
+    }
+  }
+  return errors;
+}

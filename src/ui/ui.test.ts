@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import tekster from '../data/tekster.json';
-import type { Bank, Lytter, Sporsmal, TakLogg, Tilstand } from '../contracts';
+import type { Bank, Lytter, Modus, Sporsmal, TakLogg, Tilstand } from '../contracts';
 import { friFlate } from './flate';
 import { gjennomgang } from './gjennomgang';
 import { klokke } from './hylle';
 import { lagLagring } from './lagring';
 import { lagLyttere } from './lyttere';
+import { lesSeed, velgStart, type Duell } from './modus';
 import { flett, fyll, lagReplikkvelger, uten } from './tekst';
 
 describe('text templates', () => {
@@ -25,9 +26,9 @@ describe('text templates', () => {
 describe('spoken lines', () => {
   it('never repeats a line twice in a row for an event, also with other events between', () => {
     const velg = lagReplikkvelger('pal', () => 0);
-    const forste = velg('glipp');
+    const forste = velg('glipp')!.tekst;
     velg('brukt');
-    expect(velg('glipp')).not.toBe(forste);
+    expect(velg('glipp')!.tekst).not.toBe(forste);
   });
   it('drops lines meant for another climber', () => {
     const andres = new Set(
@@ -35,7 +36,7 @@ describe('spoken lines', () => {
     );
     let i = 0;
     const velg = lagReplikkvelger('pal', () => (i++ % 20) / 20);
-    for (let n = 0; n < 200; n++) expect(andres.has(velg('marin'))).toBe(false);
+    for (let n = 0; n < 200; n++) expect(andres.has(velg('marin')!.tekst)).toBe(false);
   });
 });
 
@@ -48,11 +49,12 @@ describe('review list', () => {
     sporsmalId: q.id, seksjon: 0, grep: 'jugg', kategori: 'marin', svar, friksjon: svar ? 5 : undefined,
     glipp: 0, avvist: [], byttet: false,
   });
-  it('shows two unused answers, the stickiest first', () => {
-    expect(gjennomgang([tak('s2')], bank)[0]!.andre).toEqual(['s3', 's4']);
+  it('shows unused friksjon 5 answers when there are any', () => {
+    expect(gjennomgang([tak('s2')], bank)[0]).toMatchObject({ andre: ['s3'], urfjell: true });
   });
-  it('leaves out every answer used on that question in the run', () => {
-    expect(gjennomgang([tak('s2'), tak('s3')], bank)[0]!.andre).toEqual(['s4', 's1']);
+  it('otherwise shows rarer answers than the one used, never one already used', () => {
+    expect(gjennomgang([tak('s2'), tak('s3')], bank)[0]).toMatchObject({ andre: [], urfjell: false });
+    expect(gjennomgang([tak('s0'), tak('s2'), tak('s3')], bank)[0]).toMatchObject({ andre: ['s4', 's1'], urfjell: false });
   });
   it('survives a question that is gone', () => {
     expect(gjennomgang([{ ...tak(), sporsmalId: 'x' }], bank)[0]).toMatchObject({ sporsmal: '', andre: [] });
@@ -83,6 +85,11 @@ describe('storage', () => {
     lagring.skriv({ hintSett: true });
     expect(lagring.les().hintSett).toBe(true);
   });
+  it('checks each part on its own', () => {
+    const raa = JSON.stringify({ hintSett: true, figur: 'trygve', sekk: ['kalk', 'kalk', 'tau', 'termos', 'skifeller'], effekter: 99 });
+    const lagret = lagLagring({ getItem: () => raa, setItem: () => {} }).les();
+    expect(lagret).toMatchObject({ hintSett: true, figur: 'pal', sekk: ['kalk', 'termos'], effekter: 8, lyd: true });
+  });
   it('starts fresh on rubbish', () => {
     expect(lagLagring({ getItem: () => '{oi', setItem: () => {} }).les().hintSett).toBe(false);
   });
@@ -102,6 +109,25 @@ describe('listeners', () => {
     lyttere.hendelse({ type: 'uvaerTraff' }, {} as Tilstand);
     console.warn = warn;
     expect([kall, fortalt, lyttere.har(daarlig)]).toEqual([2, true, false]);
+  });
+});
+
+describe('main button', () => {
+  const s = (modus: Modus) => ({ modus }) as Tilstand;
+  const grunn = { dagensFerdig: false };
+  const duell = { kode: 'x' } as unknown as Duell;
+  it('follows the order in the spec', () => {
+    expect(velgStart({ ...grunn, seed: 1, duell }).hva).toBe('seed');
+    expect(velgStart({ ...grunn, duell, annen: s('fritur'), sist: 'annen' }).hva).toBe('duell');
+    expect(velgStart({ ...grunn, annen: s('fritur'), sist: 'annen' })).toMatchObject({ hva: 'fortsett', plass: 'annen' });
+    expect(velgStart({ ...grunn, sist: 'annen' }).hva).toBe('dagens');
+    expect(velgStart({ ...grunn, dagens: s('dagens') })).toMatchObject({ hva: 'fortsett', plass: 'dagens' });
+    expect(velgStart({ dagensFerdig: true, annen: s('fritur') })).toMatchObject({ hva: 'fortsett', plass: 'annen' });
+    expect(velgStart({ dagensFerdig: true }).hva).toBe('fritur');
+  });
+  it('takes only a uint32 as seed', () => {
+    expect([lesSeed('1'), lesSeed('4294967295'), lesSeed('4294967296'), lesSeed('-1'), lesSeed('1e3'), lesSeed(null)])
+      .toEqual([1, 4294967295, undefined, undefined, undefined, undefined]);
   });
 });
 

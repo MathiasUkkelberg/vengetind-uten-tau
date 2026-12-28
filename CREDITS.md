@@ -4,7 +4,9 @@
 Terrengdata © Kartverket. Source: Nasjonal høydemodell (DTM), fetched 2026-12-27.
 Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Changes: resampled and packed to height grids (`public/terrain/hoyder.bin`), and drawn as perspective
-silhouettes (`src/terrain/skyline.ts`, `public/img/silhuett-nord.svg`).
+silhouettes (`src/terrain/skyline.ts`, `public/img/silhuett-nord.svg`). The same data is in the link preview picture
+(`public/img/og.jpg`, rendered from the 3D scene) and in the share image the game draws on your device
+(`src/styles/delebilde.ts`).
 
 ## Font
 Archivo Variable, Copyright 2020 The Archivo Project Authors

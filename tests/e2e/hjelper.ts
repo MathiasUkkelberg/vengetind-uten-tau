@@ -2,7 +2,8 @@
 // Never against visible wording. Valid answers come from the question files, looked up by id.
 import { readFileSync, readdirSync } from 'node:fs';
 import type { Page, TestInfo } from '@playwright/test';
-import type { Sporsmal } from '../../src/contracts';
+import type { Fremgang, Sporsmal, Tilstand } from '../../src/contracts';
+import type { Lagret } from '../../src/ui/lagring';
 import { expect } from './fixtures';
 
 const mappe = new URL('../../src/data/sporsmal/', import.meta.url);
@@ -95,3 +96,43 @@ export const tull = (n: number) => `xqzv ${'q'.repeat(n + 1)}${n}`;
 
 /** The altitude shown in the HUD. */
 export const moh = (page: Page) => page.locator('.hud-moh span').first();
+
+type Innhold = Lagret & { fremgang: Fremgang; dagens: { tilstand: Tilstand }; annen: { tilstand: Tilstand } };
+
+/** What the game has stored on the device (`vut:v1`). */
+export const lagret = (page: Page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem('vut:v1') ?? '{}') as Innhold);
+
+/** Call before leaving a page: a navigation aborts fonts still loading, and the guard counts that as a failure. */
+export async function rolet(page: Page) {
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => document.fonts.ready);
+}
+
+export async function lastPaaNytt(page: Page) {
+  await rolet(page);
+  await page.reload();
+}
+
+/** Opens without `?seed=`, which always starts a new run: resuming, Dagens tur and duels need this. */
+export async function aapneFri(page: Page, hash = '') {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // A URL that only differs in the hash would not load the page again.
+  if (page.url() !== 'about:blank') await rolet(page);
+  await page.goto('about:blank');
+  await page.goto(`./?visning=2d${hash}`);
+  await expect(app(page)).toHaveAttribute('data-fase', 'start');
+  await expect(knapp(page, 'start').first()).toBeEnabled();
+}
+
+/** The main button on the start screen (dialogs have their own `start`). */
+export const hovedknapp = (page: Page) => page.locator('[data-skjerm="start"] [data-handling="start"]');
+
+/** From the first set of holds: up two ledges, then turn back. */
+export async function snuPaaAndreHylle(klatrer: Klatrer) {
+  await klatrer.tilHylle();
+  await klatrer.videre();
+  await klatrer.tilHylle((n) => n % 3);
+  await knapp(klatrer.page, 'snu').click();
+  await expect(app(klatrer.page)).toHaveAttribute('data-utfall', 'snudde');
+}

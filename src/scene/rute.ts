@@ -54,6 +54,19 @@ export function netthoyder(nett: readonly TerrengNett[], punkter: readonly (read
   return ut;
 }
 
+/** The highest vertex within 40 m of where the route ends, or that point if the mesh has nothing higher. */
+export function toppunkt(nett: readonly TerrengNett[], slutt: Vek): Vek {
+  let topp = slutt;
+  for (const { posisjoner: p } of nett) {
+    for (let i = 0; i < p.length; i += 3) {
+      if (p[i + 1]! > topp[1] && Math.hypot(p[i]! - slutt[0], p[i + 2]! - slutt[2]) <= 40) {
+        topp = [p[i]!, p[i + 1]!, p[i + 2]!];
+      }
+    }
+  }
+  return topp;
+}
+
 export interface Rute {
   /** 300 × DEL + 1 points in scene metres, on the surface. */
   punkter: readonly Vek[];
@@ -73,6 +86,8 @@ export function lagRute(terreng: Terreng, nett: readonly TerrengNett[]): Rute {
   }
   const mesh = netthoyder(nett, xz);
   const punkter: Vek[] = xz.map(([x, z], i) => [x, Math.max(terreng.hoyde(x, -z), mesh[i]!), z]);
+  // The route ends on the highest point that is drawn, so whoever stands there is on the top and not beside it.
+  punkter[punkter.length - 1] = toppunkt(nett, punkter[punkter.length - 1]!);
   const ved = (i: number): Vek => {
     const s = Math.min(n * DEL, Math.max(0, i * DEL));
     const k = Math.min(n * DEL - 1, Math.floor(s));

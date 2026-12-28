@@ -44,13 +44,65 @@
   text-wrap: balance;
 }
 
-.skjerm[data-skjerm='start'] .knapp {
+.skjerm[data-skjerm='start'] > .knapp {
   --hogg: 14px;
+  flex-shrink: 0;
   width: min(100% - 48px, 20rem);
   min-height: 62px;
   margin-top: auto;
   margin-bottom: 16px;
   font-size: 1.5rem;
+}
+
+/* What the button will start, in words, right above it. Stays in the flow when empty: it pushes the rest down. */
+.start-tur {
+  max-width: calc(100% - 32px);
+  margin-top: auto;
+  padding: 3px 12px;
+  background: var(--sno);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.start-tur:empty {
+  padding: 0;
+}
+.skjerm[data-skjerm='start'] > .start-tur ~ .knapp {
+  margin-top: 8px;
+  margin-bottom: 20px;
+}
+
+/* The quiet ways in: the top course of the slab at the foot of the page. */
+.start-meny {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  padding-inline: 4px;
+  background: var(--gneis);
+  color: var(--sno);
+  border-bottom: 1px solid var(--gneis-lys);
+}
+.start-meny .knapp {
+  min-height: 44px;
+  padding: 4px 7px;
+  font-size: 0.8125rem;
+  text-decoration-color: var(--stein);
+}
+/* The four ways in stay on one line on the narrowest phones too. */
+@media (max-width: 344px) {
+  .start-meny .knapp {
+    padding-inline: 4px;
+    font-size: 0.75rem;
+  }
+}
+.start-meny:not(:empty) ~ .bunntekst::before {
+  display: none;
+}
+.start-meny:empty {
+  display: none;
 }
 
 .bunntekst {
@@ -73,12 +125,14 @@
 /* ---------- Slabs of gneiss with a broken top edge ---------- */
 .panel,
 .hylle,
+.start-meny,
 .bunntekst {
   --flis: var(--gneis);
 }
 
 .panel::before,
 .hylle::before,
+.start-meny::before,
 .bunntekst::before,
 .resultat::before {
   content: '';
@@ -167,6 +221,55 @@
   display: none;
 }
 
+/* Who is talking. Gunnvor never talks: her lines are stage directions. */
+.replikk-hvem {
+  margin-right: 0.15em;
+  color: var(--sno);
+  font-weight: var(--tykk);
+  font-stretch: var(--bred);
+}
+.replikk[data-hvem='turid'] .replikk-hvem {
+  color: var(--morgenrode);
+}
+.replikk[data-hvem='gunnvor'] {
+  font-style: italic;
+}
+
+/* How far to the ledge: the words, and one cut notch for each step. */
+.steg-igjen {
+  --n: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.steg-igjen::after {
+  content: '';
+  width: calc(var(--n) * 14px);
+  height: 8px;
+  background: var(--kartlav);
+  -webkit-mask: repeating-linear-gradient(to right, #000 0 10px, transparent 10px 14px);
+  mask: repeating-linear-gradient(to right, #000 0 10px, transparent 10px 14px);
+  transform: skewX(-24deg);
+}
+.steg-igjen[data-igjen='1'] { --n: 1; }
+.steg-igjen[data-igjen='2'] { --n: 2; }
+.steg-igjen[data-igjen='3'] { --n: 3; }
+.steg-igjen[data-igjen='4'] { --n: 4; }
+.steg-igjen[data-igjen='5'] { --n: 5; }
+.steg-igjen[data-igjen='6'] { --n: 6; }
+.steg-igjen[data-igjen='7'] { --n: 7; }
+.steg-igjen[data-igjen='8'] { --n: 8; }
+.steg-igjen[data-igjen='9'] { --n: 9; }
+.steg-igjen:empty,
+.app:not([data-fase='velgGrep']) .steg-igjen {
+  display: none;
+}
+
 .sporsmal {
   font-size: 1.125rem;
   font-weight: 700;
@@ -238,17 +341,53 @@
   border-block: 2px solid var(--gneis-lys);
   font-size: 1rem;
   font-weight: 650;
-  line-height: 1.5;
+  line-height: 1.35;
   white-space: pre-line;
   font-variant-numeric: tabular-nums;
 }
 .hylle-innsats > * {
   display: block;
 }
+.hylle-innsats > :empty {
+  display: none;
+}
+/* Banked in lichen, lost in sunrise, and what there is to win in snow. */
+.innsats-snu,
+.innsats-fall,
+.innsats-neste {
+  margin-block: 3px;
+  padding: 1px 0 1px 12px;
+  border-left: 5px solid var(--kartlav);
+  font-size: 1.0625rem;
+  font-weight: 750;
+}
+.innsats-fall {
+  border-left-color: var(--morgenrode);
+  color: var(--morgenrode);
+}
+.innsats-neste {
+  border-left-color: var(--sno);
+}
+.innsats-info {
+  margin-top: 6px;
+  color: var(--gneis-tekst);
+  font-size: 0.875rem;
+}
 
 .hylle-valg {
   display: grid;
   gap: 8px;
+}
+/* The thermos is a row of its own on the ledge: icon and words. */
+.hylle-valg .sekk-ting {
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  padding: 4px 12px;
+  background: var(--gneis-lys);
+}
+.hylle-valg .sekk-ting[aria-disabled='true'] {
+  color: var(--gneis-tekst);
 }
 
 /* ---------- Result: the altitude is the score ---------- */
@@ -290,6 +429,10 @@
 .resultat .replikk {
   color: var(--sva);
 }
+/* The speaker's colours are made for gneiss; on snow the name is simply dark. */
+.resultat .replikk[data-hvem] .replikk-hvem {
+  color: var(--gneis);
+}
 
 .resultat-tall {
   display: grid;
@@ -317,6 +460,75 @@
 
 .resultat > .knapp {
   width: 100%;
+}
+.resultat > .knapp ~ .knapp {
+  margin-top: 8px;
+}
+.resultat > .knapp[data-variant='stille']:focus-visible,
+.resultat-deling .knapp[data-variant='stille']:focus-visible {
+  outline-color: var(--gneis);
+}
+
+/* The duel is the first thing to know after the altitude. */
+.resultat-duell {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--gneis);
+  color: var(--sno);
+  font-weight: 800;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.resultat-duell:empty,
+.resultat-nytt:empty,
+.resultat-deling:empty {
+  display: none;
+}
+.resultat-nytt {
+  margin-bottom: 14px;
+  list-style: none;
+}
+.resultat-nytt li {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 7px 10px;
+  background: var(--kartlav);
+  color: var(--gneis);
+  font-weight: 800;
+  line-height: 1.3;
+}
+.resultat-nytt li::before {
+  content: '';
+  flex-shrink: 0;
+  width: 20px;
+  height: 17px;
+  background: var(--gneis);
+  clip-path: polygon(0 100%, 38% 8%, 52% 34%, 64% 24%, 100% 100%);
+}
+/* Two by two; `Lagre bilde` arrives a moment later, so any count must fill the rows. */
+.resultat-deling {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.resultat-deling .knapp {
+  flex: 1 1 40%;
+  padding-inline: 8px;
+}
+/* What a protest does, under its button. */
+.resultat > p:not([class]) {
+  margin-top: 6px;
+  color: var(--sva);
+  font-size: 0.875rem;
+}
+.resultat-rad a {
+  display: inline-block;
+  min-height: 24px;
+  font-weight: 700;
 }
 
 .resultat-liste {
@@ -407,11 +619,30 @@
   .melding[data-type] {
     padding-block: 2px;
   }
+  /* The word says the friction; the notches cost a whole line here. */
+  .melding .friksjon::before {
+    display: none;
+  }
+  .melding .friksjon {
+    padding-block: 0;
+  }
+  /* A two-line message and a hint at once: the rocks give way, the words stay. */
+  .panel:has(.melding[data-type]):has(.hint:not(:empty)) .grep-form {
+    height: 22px;
+    margin-bottom: 0;
+  }
+  .panel:has(.melding[data-type]):has(.hint:not(:empty)) .grep {
+    padding-block: 1px 2px;
+  }
   .sporsmal {
     font-size: 1.0625rem;
   }
   .tittel::before {
     display: none;
+  }
+  /* Without the crest the name sits level with the sound button: keep clear of it. */
+  .tittel {
+    font-size: min(9.4cqw, 10cqh);
   }
   .undertekst {
     padding-top: 6px;
@@ -441,8 +672,47 @@
     font-size: 0.875rem;
   }
   .hylle-valg {
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hylle-valg .sekk-ting {
+    grid-column: 1 / -1;
+    min-height: 44px;
+  }
+  /* The sound button sits on the slab's corner here: the heading and the line under it make room. */
+  .hylle h2,
+  .hylle .replikk {
+    margin-left: 44px;
+  }
+  .innsats-snu,
+  .innsats-fall,
+  .innsats-neste {
+    margin-block: 1px;
+    font-size: 0.875rem;
+  }
+  .innsats-info {
+    margin-top: 2px;
+    font-size: 0.8125rem;
+  }
+  /* The line of talk goes first: with a message and the step count there is no room for it. */
+  .panel:has(.melding[data-type]):has(.steg-igjen:not(:empty)) .replikk {
+    display: none;
+  }
+  .steg-igjen {
+    font-size: 0.75rem;
+    line-height: 1.1;
+  }
+  .sekk {
+    margin-bottom: 8px;
+  }
+  .start-tur {
+    font-size: 0.8125rem;
+  }
+  .skjerm[data-skjerm='start'] > .start-tur ~ .knapp {
+    margin-block: 4px 12px;
+  }
+  .start-meny ~ .bunntekst {
+    padding-block: 3px max(5px, env(safe-area-inset-bottom));
+    line-height: 1.3;
   }
   .hylle-valg .knapp {
     padding-inline: 6px;
@@ -484,6 +754,42 @@
   }
   .bunntekst {
     padding-block: 8px 12px;
+  }
+  /* Read from arm's length: nothing in the slab below 18px. */
+  .panel,
+  .hylle {
+    width: 33rem;
+  }
+  .panel :is(.melding, .replikk, .hint, .steg-igjen, .grep-navn, .grep-steg, .grep-kategori, .friksjon, .knapp, .protest),
+  .hylle :is(.replikk, .hint, .hylle-innsats, .innsats-snu, .innsats-fall, .innsats-neste, .innsats-info, .knapp, .sekk-ting) {
+    font-size: 1.125rem;
+  }
+  .panel .sporsmal {
+    font-size: 1.375rem;
+  }
+  .panel .svarfelt {
+    font-size: 1.25rem;
+  }
+  .panel .svarskjema .knapp[data-variant='stille'] {
+    max-width: none;
+    font-size: 1.125rem;
+  }
+  .panel .protest {
+    height: 32px;
+  }
+  .melding[data-type]:has(.protest) {
+    padding-right: 9rem;
+  }
+  .sekk {
+    margin-right: 24px;
+  }
+  .sekk-ting {
+    width: 56px;
+    height: 56px;
+  }
+  .sekk .utstyr-ikon {
+    width: 44px;
+    height: 44px;
   }
 }
 

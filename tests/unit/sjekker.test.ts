@@ -1,6 +1,6 @@
 // The gates themselves: each one must fail when something is broken.
 import { describe, expect, it } from 'vitest';
-import { judgeBalance } from '../../scripts/lib/balanse.mjs';
+import { judgeBalance, judgeLedges } from '../../scripts/lib/balanse.mjs';
 import { checkContent } from '../../scripts/lib/innhold.mjs';
 import thresholds from '../../scripts/thresholds.json';
 
@@ -57,4 +57,26 @@ describe('check:balance gate', () => {
   it('fails when the summit rate is too high', () =>
     expect(judge([row('jugg', 0.2), row('taktisk', 0.8)])).not.toEqual([]));
   it('fails on an empty result', () => expect(judge([])).not.toEqual([]));
+});
+
+describe('check:balance ledge gate', () => {
+  const rows = (at1488: number, at1662: number, below = 0) =>
+    [below, below, at1488, at1662].map((snuBest, i) => ({ profile: 'middels', seksjon: i + 1, snuBest, besok: i === 3 ? 100 : 300 }));
+  const judge = (r: ReturnType<typeof rows>) => judgeLedges(r, thresholds.balance.ledge);
+
+  it('weighs the two upper ledges by visits', () => {
+    expect(judge(rows(0.43, 0.13))).toEqual([]);
+    expect(judge(rows(0, 0.9))).toEqual([]); // 22.5 % together, although one ledge alone is outside
+    expect(judge(rows(0.9, 0.0))).toEqual([]); // 67.5 %
+    expect(judge(rows(0.05, 0.2))).toHaveLength(1); // 8.75 %
+    expect(judge(rows(0.9, 0.5))).toHaveLength(1); // 80 %
+  });
+
+  it('fails when turning back low down is right too often', () => expect(judge(rows(0.4, 0.2, 0.08))).toHaveLength(2));
+
+  it('fails instead of guessing when visits or a ledge are missing', () => {
+    expect(judge(rows(0.4, 0.2).map((r) => ({ ...r, besok: undefined as unknown as number })))).toHaveLength(4);
+    expect(judge(rows(0.4, 0.2).slice(1))).toHaveLength(1);
+    expect(judgeLedges([], thresholds.balance.ledge)).toHaveLength(4);
+  });
 });

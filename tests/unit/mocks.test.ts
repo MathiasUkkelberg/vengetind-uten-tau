@@ -1,5 +1,6 @@
 // The development mocks and Phase 0 stubs that ten agents build against.
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import balanseFil from '../../src/data/balance.json';
 import { SEKSJONER, type Hendelse, type Oppsett, type Tilstand } from '../../src/contracts';
 import { MOCK_BANK, lagMockMotor, lagMockTerreng, spillAv, type AvspillingsValg } from '../../src/mocks';
 
@@ -51,6 +52,22 @@ describe('lagMockMotor', () => {
     const igjen = motor.reduser(t, { type: 'SVAR', tekst: ' tull ' });
     expect(igjen.tilstand).toBe(t);
     expect(igjen.hendelser[0]!.type).toBe('brukt');
+  });
+
+  const bratt = lagMockMotor({ balanse: { ...balanseFil, seksjonPumpFaktor: [1, 0.8, 0.9, 1, 1.2, 1.6], fallHyller: 2 } });
+
+  it('lands two ledges down after a fall', () => {
+    let t = tilHylle(motor.start(oppsett).tilstand);
+    for (let i = 0; i < 3; i++) t = tilHylle(bratt.reduser(t, { type: 'KLATRE_VIDERE' }).tilstand);
+    t = bratt.reduser(bratt.reduser(t, { type: 'KLATRE_VIDERE' }).tilstand, { type: 'VELG_GREP', indeks: 0 }).tilstand;
+    t = bratt.reduser(t, { type: 'TIKK', dt: 1000 }).tilstand;
+    expect(t.resultat).toMatchObject({ utfall: 'falt', seksjon: 4, moh: 883 });
+  });
+
+  it('pumps faster on the steep sections and slower on the easy one', () => {
+    let t = tilHylle(motor.start(oppsett).tilstand);
+    t = velg(bratt.reduser(t, { type: 'KLATRE_VIDERE' }).tilstand);
+    expect(bratt.reduser(t, { type: 'TIKK', dt: 10 }).tilstand.pumpe).toBeCloseTo(t.pumpe + 8);
   });
 
   it('lets the storm arrive during a rest', () => {

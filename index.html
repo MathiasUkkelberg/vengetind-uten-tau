@@ -12,6 +12,11 @@
     <meta property="og:title" content="VENGETIND UTEN TAU" />
     <meta property="og:description" content="Et klatrespill i nettleseren, på Store Venjetinden." />
     <meta property="og:url" content="https://mathiasukkelberg.github.io/vengetind-uten-tau/" />
+    <meta property="og:image" content="https://mathiasukkelberg.github.io/vengetind-uten-tau/img/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Store Venjetinden i snø med spillets linje tegnet inn. VENGETIND UTEN TAU: Hvert tak er et spørsmål." />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/img/ikon.svg" type="image/svg+xml" />
   </head>
   <body>
@@ -24,17 +29,22 @@
         <div class="hud-pumpe" role="meter" aria-label="Pump" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="hud-pumpe-fyll"></span></div>
         <p class="hud-uvaer"></p>
       </header>
+      <button class="lydknapp" type="button" data-handling="lyd" aria-pressed="true" aria-label="Lyd"></button>
       <section class="skjerm" data-skjerm="start">
         <h1 class="tittel">VENGETIND <span>UTEN TAU</span></h1>
         <p class="undertekst"></p>
+        <p class="start-tur"></p>
         <button class="knapp" type="button" data-variant="primar" data-handling="start" disabled></button>
+        <nav class="start-meny"></nav>
         <footer class="bunntekst"></footer>
       </section>
       <section class="skjerm" data-skjerm="klatring" hidden>
+        <div class="sekk" role="group"></div>
         <div class="panel">
           <p class="melding"></p>
           <p class="replikk"></p>
           <p class="hint"></p>
+          <p class="steg-igjen" hidden></p>
           <div class="grep-rad" role="group">
             <button class="grep" type="button" data-grep="jugg" data-indeks="0" data-handling="velg-grep"><span class="grep-form" aria-hidden="true"></span><span class="grep-navn"></span><span class="grep-steg"></span><span class="grep-kategori"></span></button>
             <button class="grep" type="button" data-grep="list" data-indeks="1" data-handling="velg-grep"><span class="grep-form" aria-hidden="true"></span><span class="grep-navn"></span><span class="grep-steg"></span><span class="grep-kategori"></span></button>
@@ -63,12 +73,20 @@
           <p class="resultat-moh"></p>
           <p class="replikk"></p>
           <dl class="resultat-tall"></dl>
+          <p class="resultat-duell" hidden></p>
+          <ul class="resultat-nytt" hidden></ul>
+          <div class="resultat-deling"></div>
           <button class="knapp" type="button" data-variant="primar" data-handling="igjen"></button>
+          <button class="knapp" type="button" data-variant="stille" data-handling="til-start"></button>
           <ol class="resultat-liste"></ol>
         </div>
       </section>
       <div class="pause" hidden></div>
       <p class="kun-skjermleser" aria-live="polite"></p>
+      <dialog class="dialog" data-dialog="oppsett" aria-labelledby="oppsett-tittel"><div class="dialog-innhold"></div></dialog>
+      <dialog class="dialog" data-dialog="statistikk" aria-labelledby="statistikk-tittel"><div class="dialog-innhold"></div></dialog>
+      <dialog class="dialog" data-dialog="innstillinger" aria-labelledby="innstillinger-tittel"><div class="dialog-innhold"></div></dialog>
+      <dialog class="dialog" data-dialog="om" aria-labelledby="om-tittel"><div class="dialog-innhold"></div></dialog>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SEKSJONER, fallMoh, type Handling, type Hendelse, type Tilstand, type Utstyr } from '../contracts';
+import { SEKSJONER, landingMoh, type Handling, type Hendelse, type Tilstand, type Utstyr } from '../contracts';
 import { balanse, lagSpill } from './testhjelp';
 
 const { start, gjor, neste, velg, svar, tak, tilHylle, iSeksjon, motor } = lagSpill();
@@ -185,20 +185,30 @@ describe('pump', () => {
   it('rises with TIKK at the speed of the hold, and never moves the clock', () => {
     const fart = ([0, 1, 2] as const).map((i) => neste(velg(iSeksjon(1), i), { type: 'TIKK', dt: 10 }));
     const fra = iSeksjon(1).pumpe;
-    expect(fart.map((t) => +(t.pumpe - fra).toFixed(6))).toEqual([10, 11, 13]);
+    // Section 1 is gentler than the holds alone say: seksjonPumpFaktor 0.8.
+    expect(fart.map((t) => +(t.pumpe - fra).toFixed(6))).toEqual([8, 8.8, 10.4]);
     expect(fart.map((t) => t.minutter)).toEqual(fart.map(() => iSeksjon(1).minutter));
   });
 
   it('rises 1.7 times faster when wet and half as fast on rolig tempo', () => {
     const vat = { ...velg(iSeksjon(1)), vatt: true, pumpe: 0 };
-    expect(neste(vat, { type: 'TIKK', dt: 10 }).pumpe).toBeCloseTo(17);
+    expect(neste(vat, { type: 'TIKK', dt: 10 }).pumpe).toBeCloseTo(13.6);
     const rolig = velg(iSeksjon(1, { roligTempo: true }));
-    expect(neste(rolig, { type: 'TIKK', dt: 10 }).pumpe - rolig.pumpe).toBeCloseTo(5);
+    expect(neste(rolig, { type: 'TIKK', dt: 10 }).pumpe - rolig.pumpe).toBeCloseTo(4);
+  });
+
+  it('rises faster the higher up you are, but slips cost the same everywhere', () => {
+    // Dry on purpose: a Jugg-only run is in the storm by section 4.
+    const paa = (seksjon: number) => ({ ...velg(iSeksjon(seksjon)), pumpe: 0, vatt: false });
+    const tikk = [1, 2, 3, 4, 5].map((s) => +neste(paa(s), { type: 'TIKK', dt: 10 }).pumpe.toFixed(6));
+    expect(tikk).toEqual([8, 9, 10, 12, 16]);
+    expect([1, 5].map((s) => svar(paa(s), 'tull').pumpe)).toEqual([12, 12]);
+    expect([1, 5].map((s) => neste(paa(s), { type: 'BYTT_GREP' }).pumpe)).toEqual([10, 10]);
   });
 
   it('reports only the highest threshold passed, and only on the way up', () => {
     const t = { ...velg(iSeksjon(1)), pumpe: 40 };
-    const opp = gjor(t, { type: 'TIKK', dt: 57 });
+    const opp = gjor(t, { type: 'TIKK', dt: 71 });
     expect(opp.hendelser).toEqual([{ type: 'pumpeTerskel', niva: 95 }]);
     expect(gjor(opp.tilstand, { type: 'TIKK', dt: 1 }).hendelser).toEqual([]);
     expect(gjor({ ...t, pumpe: 70 }, { type: 'SVAR', tekst: 'tull' }).hendelser[1]).toEqual({
@@ -275,12 +285,19 @@ describe('ledges and endings', () => {
     const t = velg(tak(iSeksjon(1)));
     const ned = fallNed({ ...t, stil: 75 });
     expect(ned.resultat).toMatchObject({ utfall: 'falt', moh: 526, stil: 38, seksjon: 1, tak: 2, glipp: ned.logg.at(-1)!.glipp });
+    expect(ned.resultat!.vatt).toBe(false);
     expect(ned).toMatchObject({ moh: t.moh, stil: 75, steg: t.steg });
   });
 
-  it('falls to the ledge below the last one in every section', () => {
-    expect([1, 2, 3, 4, 5].map(fallMoh)).toEqual([526, 622, 883, 1223, 1488]);
-    for (const s of [2, 5]) expect(fallNed(iSeksjon(s)).resultat!.moh).toBe(fallMoh(s));
+  it('costs two ledges to fall', () => {
+    expect([1, 2, 3, 4, 5].map((s) => fallNed(iSeksjon(s)).resultat!.moh)).toEqual([526, 526, 622, 883, 1223]);
+    expect(landingMoh(5, balanse.fallHyller!)).toBe(1223);
+  });
+
+  it('remembers whether the storm had arrived when the run ended', () => {
+    const hylle = tilHylle(iSeksjon(2));
+    expect(neste({ ...hylle, vatt: true }, { type: 'SNU' }).resultat!.vatt).toBe(true);
+    expect(neste(hylle, { type: 'SNU' }).resultat!.vatt).toBe(false);
   });
 
   it('reaches the summit with +500', () => {

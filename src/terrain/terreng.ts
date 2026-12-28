@@ -1,6 +1,10 @@
-import { SEKSJONER, ruteIndeks, type Kvalitet, type RutePunkt, type Terreng, type TerrengNett } from '../contracts';
+import {
+  SEKSJONER, ruteIndeks, type Kvalitet, type Plass, type RutePunkt, type Terreng, type TerrengNett,
+} from '../contracts';
 import { byggNett } from './nett';
+import { les, samle } from './gitter';
 import type { Gitter } from './pakke';
+import plasser from './plasser.json';
 import rute from './rute.json';
 
 const PUNKTER: readonly RutePunkt[] = rute.punkter.map(([x, y, moh, distanse, helning]) => ({
@@ -11,24 +15,10 @@ const PUNKTER: readonly RutePunkt[] = rute.punkter.map(([x, y, moh, distanse, he
   helning: helning!,
 }));
 
-/** Bilinear height in metres, clamped to the lattice. */
-function les(g: Gitter, x: number, y: number): number {
-  const maks = g.n - 1;
-  const j = Math.min(maks, Math.max(0, (x - g.west) / g.step));
-  const i = Math.min(maks, Math.max(0, (g.north - y) / g.step));
-  const j0 = Math.min(maks - 1, Math.floor(j));
-  const i0 = Math.min(maks - 1, Math.floor(i));
-  const fj = j - j0;
-  const fi = i - i0;
-  const k = i0 * g.n + j0;
-  const nord = g.h[k]! * (1 - fj) + g.h[k + 1]! * fj;
-  const sor = g.h[k + g.n]! * (1 - fj) + g.h[k + g.n + 1]! * fj;
-  return (nord * (1 - fi) + sor * fi) / 10;
-}
-
-/** `gitre` is what pakke.dekod returns: surroundings first, then the summit patch. */
+/** `gitre` is what pakke.dekod returns: surroundings (20 m), summit patch (5 m), lower route window (10 m). */
 export function lagTerreng(gitre: readonly Gitter[]): Terreng {
-  const [omland, topp] = gitre as [Gitter, Gitter];
+  const [grov, topp, vindu] = gitre as [Gitter, Gitter, Gitter];
+  const omland = samle(grov, vindu);
   const bredde = (topp.n - 1) * topp.step;
   const hoyde = (x: number, y: number) =>
     x >= topp.west && x <= topp.west + bredde && y <= topp.north && y >= topp.north - bredde
@@ -37,6 +27,7 @@ export function lagTerreng(gitre: readonly Gitter[]): Terreng {
   const bygd: Partial<Record<Kvalitet, readonly TerrengNett[]>> = {};
 
   return {
+    plasser: plasser as readonly Plass[],
     seksjoner: SEKSJONER,
     punkter: PUNKTER,
     posisjon(seksjon, andel) {
@@ -54,6 +45,6 @@ export function lagTerreng(gitre: readonly Gitter[]): Terreng {
       };
     },
     hoyde,
-    nett: (kvalitet) => (bygd[kvalitet] ??= byggNett(omland, topp, PUNKTER, hoyde, kvalitet)),
+    nett: (kvalitet) => (bygd[kvalitet] ??= byggNett(grov, omland, topp, PUNKTER, hoyde, kvalitet)),
   };
 }

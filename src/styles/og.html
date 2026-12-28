@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>OG-bilde – VENGETIND UTEN TAU</title>
+    <style>
+      /* Not published. Photographed at 1200x630 into public/img/og.jpg, see og.ts. */
+      body { overflow: hidden; }
+      .og { position: relative; width: 1200px; height: 630px; overflow: hidden; background: linear-gradient(#9db0c6, #d3d6de 70%); }
+      .og .fjell { position: absolute; inset: 0; }
+      .og canvas { display: block; width: 100%; height: 100%; }
+      .og h1 { position: absolute; top: 0; bottom: 0; left: 0; display: flex; flex-direction: column; justify-content: center;
+        width: 700px; padding-left: 56px;
+        background: linear-gradient(to right, rgb(238 242 243 / 0.96) 25%, rgb(238 242 243 / 0.88) 50%, rgb(238 242 243 / 0.5) 75%, rgb(238 242 243 / 0)); }
+      .og h1 i { width: 300px; height: 100px; margin-bottom: 10px; background: url('./bilder/rygg-rute.svg') center / 100% 100% no-repeat, var(--gneis);
+        -webkit-mask: url('./bilder/rygg.svg') center / 100% 100% no-repeat; mask: url('./bilder/rygg.svg') center / 100% 100% no-repeat; }
+      .og h1 b { font-size: 70px; font-weight: 900; font-stretch: 125%; line-height: 0.95; letter-spacing: -0.015em; }
+      .og h1 span { margin-top: 10px; font-size: 40px; font-weight: 700; letter-spacing: 0.3em; line-height: 1.1; }
+      .og h1 em { align-self: flex-start; margin-top: 26px; padding: 8px 16px; background: var(--kartlav); font-size: 26px;
+        font-style: normal; font-weight: 800; }
+    </style>
+  </head>
+  <body>
+    <div class="og">
+      <div class="fjell"></div>
+      <h1><i></i><b>VENGETIND</b><span>UTEN TAU</span><em></em></h1>
+    </div>
+    <script type="module" src="./og.ts"></script>
+  </body>
+</html>

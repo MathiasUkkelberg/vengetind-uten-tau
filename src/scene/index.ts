@@ -7,19 +7,24 @@ import {
   VARIGHET, type Hendelse, type Kvalitet, type LagScene, type Rektangel, type SceneLag, type SceneVert,
   type Tilstand,
 } from '../contracts';
-import { lesSyn, myk, type Syn } from './felles';
+import { hopper, lesSyn, myk, type Syn } from './felles';
 import { lagFjell, ytterkant, type Fjell } from './fjell3d';
 import { lagHimmel } from './himmel';
 import {
-  bland, fallKamera, folgKamera, lagBane, naerhet, startKamera, toppKamera, vidKamera,
+  bland, fallKamera, folgKamera, klatrerSted, lagBane, medPanel, naerhet, sidestill, startKamera,
+  toppKamera, vidKamera,
   type Kamera, type Landskap, type Sete,
 } from './kamera';
 import { DEL, lagRute, type Rute } from './rute';
+import { lagSkyhav, SKY_BOLGE } from './skyhav';
 
 type Bilde = 'start' | 'folg' | 'vid' | 'fall' | 'topp';
 
 /** One slow turn at the summit, then the picture stands still and nothing more is drawn. */
 const RUNDT_SEK = 30;
+/** The clouds come to rest this far below the top, after this long. */
+const SKY_SYNK = 240;
+const SKY_SEK = 7;
 
 export const lagScene: LagScene = async ({ element, terreng, lag, redusertBevegelse, kvalitet }) => {
   // Ask for the context ourselves: three logs console.error when it can't get one.
@@ -41,7 +46,7 @@ export const lagScene: LagScene = async ({ element, terreng, lag, redusertBevege
   try {
     const telefon = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 600;
     let niva: Kvalitet = kvalitet === 'auto' ? (telefon ? 'lav' : 'hoy') : kvalitet;
-    let maksPiksler = telefon ? 1.5 : 2;
+    let maksPiksler = telefon || kvalitet === 'lav' ? 1.5 : 2;
 
     const renderer = new WebGLRenderer({ canvas, context: gl, antialias: true });
     opprydding.push(() => {
@@ -106,8 +111,13 @@ export const lagScene: LagScene = async ({ element, terreng, lag, redusertBevege
     const landskap: Landskap = {
       bakke: (x, z) => terreng.hoyde(x, -z),
       rute: (i) => rute.ved(i),
-      topp: rute.ved(300),
+      // A getter: the top moves a little when the quality drops and the route is laid again.
+      get topp() {
+        return rute.ved(300);
+      },
     };
+    const skyhav = lagSkyhav(verden, himmel);
+    opprydding.push(() => skyhav.avslutt());
     let bane: Sete[] | undefined;
     const hentBane = () => (bane ??= lagBane(landskap));
 
@@ -133,6 +143,7 @@ export const lagScene: LagScene = async ({ element, terreng, lag, redusertBevege
     let kTid = 0;
     let fallFra = 0;
     let rundt = 0;
+    let synk = 0; // 0–1: how far the clouds have sunk at the summit
     let uvaer = 0;
     let lysMoh = syn.moh;
     let lysTegnet = '';
@@ -196,19 +207,31 @@ export const lagScene: LagScene = async ({ element, terreng, lag, redusertBevege
       return 'folg';
     }
 
+    /** The panel is docked beside the mountain rather than under it. */
+    const tilSiden = (): boolean => fri !== undefined && fri.x + fri.bredde < bredde - 200;
+
     function malFor(aspekt: number, naer: number): Kamera {
-      if (bilde === 'topp') return toppKamera(landskap, hentBane(), rundt);
-      const n = `${bilde} ${aspekt.toFixed(3)} ${naer.toFixed(2)} ${bilde === 'start' ? 0 : bilde === 'fall' ? fallFra : vist.toFixed(2)}`;
+      const side = tilSiden();
+      if (bilde === 'topp') {
+        const k = toppKamera(landskap, hentBane(), rundt);
+        return side ? sidestill(k, landskap.topp, [], aspekt, 0.3, 0.5) : k;
+      }
+      const i = bilde === 'start' ? 0 : bilde === 'fall' ? fallFra : vist;
+      const n = `${bilde} ${aspekt.toFixed(3)} ${naer.toFixed(2)} ${side} ${i.toFixed(2)}`;
       if (n !== malNokkel || !mal) {
         malNokkel = n;
         mal =
           bilde === 'start' ? startKamera(aspekt)
           : bilde === 'fall' ? fallKamera(landskap, hentBane(), fallFra, syn.indeks, aspekt, naer)
-          : bilde === 'vid' ? vidKamera(landskap, hentBane(), syn.indeks, aspekt, naer)
-          : folgKamera(landskap, hentBane(), vist, aspekt);
+          : bilde === 'vid' ? medLedge(vidKamera(landskap, hentBane(), syn.indeks, aspekt, naer), aspekt, side)
+          : medPanel(folgKamera(landskap, hentBane(), vist, aspekt), landskap, vist, aspekt, side);
       }
       return mal;
     }
+
+    /** Docked panel: the climber sits towards it on the ledge too. Under a panel the wide shot is framed already. */
+    const medLedge = (k: Kamera, aspekt: number, side: boolean): Kamera =>
+      side ? medPanel(k, landskap, syn.indeks, aspekt, true) : k;
 
     /** Glide from where the camera is now. */
     function overgang(ms: number): void {
@@ -225,8 +248,8 @@ export const lagScene: LagScene = async ({ element, terreng, lag, redusertBevege
     function folgMed(dt: number, t: Tilstand | null): void {
       const nytt = lesSyn(t);
       const nyttBilde = bildeFor(nytt, t);
-      // A new run, or a run loaded half way: no climbing back through the mountain.
-      const snu = !spill || !t || (nytt.indeks < syn.indeks - 0.01 && nytt.utfall !== 'falt');
+      // A new run, a run loaded half way, or a Protest that undid a fall: no climbing through the mountain.
+      const snu = !t || hopper(syn, nytt, spill);
       if (Math.abs(nytt.indeks - syn.indeks) > 0.001 || (snu && nytt.indeks !== vist)) {
         if (snu) {
           vist = nytt.indeks;
@@ -240,7 +263,10 @@ export const lagScene: LagScene = async ({ element, terreng, lag, redusertBevege
       }
       if (nyttBilde !== bilde) {
         if (nyttBilde === 'fall') fallFra = vist;
-        if (nyttBilde === 'topp') rundt = 0;
+        if (nyttBilde === 'topp') {
+          rundt = 0;
+          synk = redusertBevegelse ? 1 : 0;
+        }
         overgang(
           nyttBilde === 'fall' ? VARIGHET.fall
           : nyttBilde === 'topp' ? VARIGHET.topp
@@ -263,6 +289,10 @@ export const lagScene: LagScene = async ({ element, terreng, lag, redusertBevege
         kE = Math.min(1, kE + (dt * 1000) / kTid);
         skitten = true;
       }
+      if (bilde === 'topp' && synk < 1) {
+        synk = Math.min(1, synk + dt / SKY_SEK);
+        skitten = true;
+      }
       if (bilde === 'topp' && !redusertBevegelse && kE >= 1 && rundt < Math.PI * 2) {
         rundt = Math.min(Math.PI * 2, rundt + (dt * Math.PI * 2) / RUNDT_SEK);
         skitten = true;
@@ -280,28 +310,10 @@ export const lagScene: LagScene = async ({ element, terreng, lag, redusertBevege
 
     function plasserKlatrer(k: Kamera, r: Rektangel): void {
       klatrer.visible = bilde !== 'start';
-      const p = rute.ved(vist);
-      // +Z of the anchor points away from the rock: downhill, or back along the route where it is flat.
-      let nx = 0, nz = 0;
-      for (let d = -4; d <= 4; d += 2) {
-        const q = rute.ved(vist + d);
-        nx -= (landskap.bakke(q[0] + 15, q[2]) - landskap.bakke(q[0] - 15, q[2])) / 30;
-        nz -= (landskap.bakke(q[0], q[2] + 15) - landskap.bakke(q[0], q[2] - 15)) / 30;
-      }
-      nx /= 5;
-      nz /= 5;
-      if (Math.hypot(nx, nz) < 0.2) {
-        const a = rute.ved(vist - 6), b = rute.ved(vist + 6);
-        nx = a[0] - b[0];
-        nz = a[2] - b[2];
-      }
-      const l = Math.hypot(nx, nz) || 1;
-      const avstand = Math.hypot(p[0] - k.x, p[1] - k.y, p[2] - k.z);
-      const piksler = Math.min(40, Math.max(22, r.hoyde * 0.3));
-      const skala = Math.min(95, (piksler * 2 * avstand * k.tanV) / r.hoyde);
-      klatrer.scale.setScalar(skala);
-      klatrer.rotation.y = Math.atan2(nx, nz);
-      klatrer.position.set(p[0] + (nx / l) * skala * 0.18, p[1] + 4, p[2] + (nz / l) * skala * 0.18);
+      const sted = klatrerSted(landskap, vist, k, r.hoyde);
+      klatrer.scale.setScalar(sted.skala);
+      klatrer.rotation.y = sted.dreining;
+      klatrer.position.set(sted.x, sted.y, sted.z);
     }
 
     function still(): void {
@@ -334,6 +346,14 @@ export const lagScene: LagScene = async ({ element, terreng, lag, redusertBevege
       kamera.setViewOffset(r.bredde, r.hoyde, -r.x + k.skyv * r.bredde, -r.y, bredde, hoyde);
       himmel.dome.position.copy(kamera.position);
       plasserKlatrer(k, r);
+      if (bilde === 'topp') {
+        // Appears at once below the top, then drops away. Never up to the climber or the camera.
+        const fra = landskap.topp[1] - SKY_BOLGE - 6;
+        const dekke = redusertBevegelse ? 1 : Math.min(1, synk * 8);
+        skyhav.sett(fra - (SKY_SYNK - SKY_BOLGE - 6) * myk(synk), dekke);
+      } else {
+        skyhav.sett(0, 0);
+      }
     }
 
     function fyllLinje(): void {
@@ -374,10 +394,12 @@ export const lagScene: LagScene = async ({ element, terreng, lag, redusertBevege
         for (const m of materialer) m.resolution.set(W, H);
         skitten = true;
       }
-      const lys = `${lysMoh.toFixed(0)} ${uvaer.toFixed(3)}`;
+      // On the summit the sky opens again as the clouds go down.
+      const paHimmelen = bilde === 'topp' ? uvaer * (1 - 0.65 * myk(synk)) : uvaer;
+      const lys = `${lysMoh.toFixed(0)} ${paHimmelen.toFixed(3)}`;
       if (lys !== lysTegnet) {
         lysTegnet = lys;
-        himmel.sett(lysMoh, uvaer);
+        himmel.sett(lysMoh, paHimmelen);
       }
       if (skitten) still();
     }
@@ -418,6 +440,7 @@ export const lagScene: LagScene = async ({ element, terreng, lag, redusertBevege
           bilder: renderer.info.render.frame,
           klaring: kam ? kam.y - landskap.bakke(kam.x, kam.z) : 0,
           niva,
+          piksler: renderer.getPixelRatio(),
         }),
       });
     }
@@ -433,7 +456,7 @@ export const lagScene: LagScene = async ({ element, terreng, lag, redusertBevege
         if (ute) return;
         if (fri && r.x === fri.x && r.y === fri.y && r.bredde === fri.bredde && r.hoyde === fri.hoyde) return;
         // The keyboard opening or closing, or a panel changing size: glide from what is on screen now.
-        if (fri && spill) overgang(kE < 1 ? Math.max(250, (1 - kE) * kTid) : 250);
+        if (fri && spill) overgang(kE < 1 ? Math.min(400, Math.max(250, (1 - kE) * kTid)) : 250);
         fri = { ...r };
         skitten = true;
       },

@@ -15,6 +15,8 @@
   "sekk": { "antall": 2, "kalkPump": 25 },
   "stil": { "perFriksjonSteg": 10, "utenGlippSeksjon": 50, "mikroLinja": 100, "snu": 100, "topp": 500, "fallFaktor": 0.5 },
   "roligTempoFaktor": 0.5,
+  "seksjonPumpFaktor": [1, 0.8, 0.9, 1, 1.2, 1.6],
+  "fallHyller": 2,
   "kategoriVekt": [
     { "natur": 3, "fjell": 3 },
     { "trening": 3, "klatring": 2 },

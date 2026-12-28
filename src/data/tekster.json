@@ -57,13 +57,104 @@
     "resultat.ingenSvar": "Ingen treff",
     "resultat.urfjell": "Urfjell du kunne brukt",
     "hint.velgGrep": "Små grep gir flere steg, men verre spørsmål.",
-    "hint.svar": "Pumpa stiger mens du tenker. Sjeldne svar sitter best.",
+    "hint.svar": "Pumpa stiger mens du tenker. Full pumpe, og du faller.",
     "hint.hylle": "Snur du nå, er høyden din. Faller du siden, ryker den.",
     "pause.tittel": "Pause",
     "pause.fortsett": "Fortsett",
     "feil.lasting": "Fikk ikke lastet spørsmålene. Sjekk nettet.",
     "feil.provIgjen": "Prøv på nytt",
-    "feil.uten3d": "3D virker ikke her. Fjellet blir flatt, resten er likt."
+    "feil.uten3d": "3D virker ikke her. Fjellet blir flatt, resten er likt.",
+    "start.dagens": "Dagens tur, nr. {turNr}",
+    "start.dagensFerdig": "Dagens tur er gått: {moh} moh. Ny ved midnatt.",
+    "start.klatreFritur": "Klatre fritur",
+    "start.fortsett": "Fortsett turen",
+    "start.duell": "Duell: slå {moh} moh",
+    "start.taDuell": "Ta duellen",
+    "start.duellUgyldig": "Den duellenken virker ikke.",
+    "start.oppsett": "Klatrer og sekk",
+    "start.statistikk": "Statistikk",
+    "start.innstillinger": "Innstillinger",
+    "start.om": "Om spillet",
+    "lyd.knapp": "Lyd",
+    "dialog.lukk": "Lukk",
+    "oppsett.tittel": "Klatrer og sekk",
+    "oppsett.tur": "Tur",
+    "oppsett.klatrer": "Klatrer",
+    "oppsett.sekk": "Sekken: velg {antall}",
+    "oppsett.valgt": "{valgt} av {antall} valgt",
+    "oppsett.laast": "Nå toppen én gang først.",
+    "modus.dagens": "Dagens tur",
+    "modus.fritur": "Fritur",
+    "steg.tilHylla": "{steg} steg til hylla",
+    "steg.tilToppen": "{steg} steg til toppen",
+    "hud.trykk": "Trykk {pumpe} bar",
+    "hint.riktig": "Sjeldne svar gir mer hvile.",
+    "hint.sekk": "Pumpa? Bruk noe fra sekken.",
+    "navn.trygve": "Trygve",
+    "navn.turid": "Turid",
+    "sekk.bruk": "Bruk {navn}",
+    "sekk.brukt.kalk": "Kalk på. Pumpa ned {pump}.",
+    "sekk.brukt.proteinshake": "Shake i magen. Neste glipp er gratis.",
+    "sekk.brukt.formelsamling": "Formelsamlingen sier at et svar begynner på «{hint}».",
+    "sekk.brukt.skifeller": "Fellene på. Tre nye grep, helt gratis.",
+    "sekk.brukt.termos": "Kakao fra termosen. Armene lever igjen.",
+    "hylle.nesteGir": "Klarer du {navn}: {nesteMoh} moh",
+    "hylle.toppenGir": "Klarer du resten: toppen, {nesteMoh} moh",
+    "hylle.bratt": "Brattere herfra. Pumpa stiger {prosent} % raskere.",
+    "hylle.vatt": "Vått fjell: pumpa stiger fortere, og grepene er glatte.",
+    "hylle.termos": "Drikk fra termosen",
+    "protest.knapp": "Protester",
+    "protest.forklaring": "Én gang per tur. Glippen blir gratis.",
+    "protest.godtatt": "Protesten gikk gjennom. «{svar}» koster ingenting.",
+    "protest.reddet": "Protesten gikk gjennom. Du henger ennå!",
+    "protest.heng": "Protester og heng videre",
+    "protest.meld": "Meld fra om svaret",
+    "protest.sakTittel": "Protest på {id}: «{svar}»",
+    "protest.sakTekst": "Spørsmål {id}: {sporsmal}\nSvaret mitt: {svar}\n\nJeg mener det bør godkjennes.",
+    "resultat.sjeldnere": "Sjeldnere svar",
+    "resultat.rekord": "Ny personlig rekord!",
+    "resultat.nyPrestasjon": "Ny prestasjon: {navn}",
+    "resultat.rekke": "Dager på rad: {dager}",
+    "resultat.fritur": "Ta en fritur",
+    "resultat.tilStart": "Til start",
+    "duell.vant": "Du vant duellen. Motstanderen nådde {moh} moh.",
+    "duell.tapte": "Du tapte duellen. Motstanderen nådde {moh} moh.",
+    "duell.likt": "Dødt løp på {moh} moh.",
+    "duell.utfordre": "Utfordre en venn",
+    "del.knapp": "Del turen",
+    "del.kopier": "Kopier tekst",
+    "del.kopiert": "Kopiert!",
+    "del.lagreBilde": "Lagre bilde",
+    "del.feil": "Det gikk ikke. Prøv en gang til.",
+    "del.linje1": "VENGETIND UTEN TAU · {tur}",
+    "del.linje2": "{moh} moh · {utfall}",
+    "del.linje3": "Stil {stil} · {tak} tak · {glipp} glipp",
+    "del.tur.dagens": "tur {turNr}",
+    "del.tur.fritur": "fritur",
+    "del.tur.duell": "duell",
+    "del.utfall.topp": "nådde toppen",
+    "del.utfall.snudde": "snudde i tide",
+    "del.utfall.falt": "falt",
+    "del.rolig": "rolig tempo",
+    "innstillinger.tittel": "Innstillinger",
+    "innstillinger.lyd": "Lyd",
+    "innstillinger.effekter": "Effekter",
+    "innstillinger.musikk": "Musikk",
+    "innstillinger.rolig": "Rolig tempo",
+    "innstillinger.roligForklaring": "Pumpa stiger halvparten så fort. Gjelder fra neste tur og vises når du deler.",
+    "om.tittel": "Om spillet",
+    "om.kildekode": "Kildekode",
+    "om.lisenser": "Lisenser og takk",
+    "statistikk.tittel": "Statistikk",
+    "statistikk.grad": "Grad",
+    "statistikk.hoyest": "Høyeste punkt",
+    "statistikk.stil": "Beste stil",
+    "statistikk.turer": "Turer",
+    "statistikk.topper": "Topper",
+    "statistikk.rekke": "Dager på rad",
+    "statistikk.prestasjoner": "Prestasjoner",
+    "statistikk.laast": "Ikke tatt ennå",
+    "statistikk.tomt": "Ingen turer ennå. Fjellet venter."
   },
   "replikker": {
     "start": [
@@ -73,11 +164,18 @@
       { "hvem": "trygve", "tekst": "Oppvarming er for folk med god tid." },
       { "hvem": "trygve", "tekst": "Rolig start. Så skrur vi opp." },
       { "hvem": "klatrer", "tekst": "Fint vær. Mistenkelig fint." },
-      { "hvem": "klatrer", "tekst": "Har sett video av dette. Nesten hele." },
-      { "hvem": "klatrer", "tekst": "Sa til gutta at jeg bare skulle en liten tur." },
+      { "hvem": "klatrer", "tekst": "Har sett video av dette. Nesten hele.", "figur": "pal" },
+      { "hvem": "klatrer", "tekst": "Sa til gutta at jeg bare skulle en liten tur.", "figur": "pal" },
       { "hvem": "klatrer", "figur": "pal", "tekst": "Teip på begge vottene. Klar som et egg." },
       { "hvem": "klatrer", "figur": "bendik", "tekst": "Singlet i minusgrader. Prioriteringer." },
-      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Har med regnestav. Skal ikke bruke den." }
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Har med regnestav. Skal ikke bruke den." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Armdag. Endelig." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Kalk i hele sekken. Resten får klare seg." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Kjeledress på. Klar for sjøsetting." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Sjekket tidevannet av ren vane." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "En liten tur før middag." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Termosen er full. Da går det." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Gikk her første gang i cordfløyel." }
     ],
     "grepValgt": [
       { "hvem": "trygve", "tekst": "Grip det som du mener det." },
@@ -90,7 +188,16 @@
       { "hvem": "klatrer", "tekst": "Så lett ut nedenfra." },
       { "hvem": "klatrer", "figur": "pal", "tekst": "Ser grei ut. Det gjorde forrige også." },
       { "hvem": "klatrer", "figur": "bendik", "tekst": "Tungt. Tar den i tre sett." },
-      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Antar stasjonær tilstand." }
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Antar stasjonær tilstand." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Teip holder. Stort sett." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Den tar jeg på gefühlen." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Dette grepet trenger kalk. Mye kalk." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Spenn magen. Tenk etterpå." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "La meg bare sette opp ligningen." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Grovt overslag først." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Den hadde vi i kryssordet." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Nå skal vi se." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Skulle hatt lesebrillene." }
     ],
     "riktigLav": [
       { "hvem": "trygve", "tekst": "Godkjent løft." },
@@ -103,7 +210,17 @@
       { "hvem": "klatrer", "tekst": "Ikke mitt mest originale øyeblikk." },
       { "hvem": "klatrer", "tekst": "Holdt. Ingen oppfølgingsspørsmål." },
       { "hvem": "klatrer", "figur": "pal", "tekst": "Holdt på teipen." },
-      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Godt nok for et overslag." }
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Godt nok for et overslag." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Solid som gammel teip." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Bedre enn isen i barnebakken." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Lett vekt." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Oppvarmingssett." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Den går i treningsloggen." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Innenfor toleransen." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Førsteordens løsning. Duger." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Jada, jada." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Det sitter i ryggmargen." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Lett som å steke vafler." }
     ],
     "riktigHoy": [
       { "hvem": "trygve", "tekst": "HVOR hadde du den fra?" },
@@ -116,7 +233,16 @@
       { "hvem": "klatrer", "tekst": "Endelig lønner det seg å være sånn." },
       { "hvem": "klatrer", "figur": "pal", "tekst": "Lærte den i en heiskø." },
       { "hvem": "klatrer", "figur": "bendik", "tekst": "Hodet har også vært på trening." },
-      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Sto i en fotnote. Jeg leser fotnoter." }
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Sto i en fotnote. Jeg leser fotnoter." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Skibom, men belest." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Den var ferskere enn morgensnøen." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Ny pers i hodet." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Noen så den, ikke sant? Noen?" },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Utledet fra bunnen av. Nesten." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Den fortjener et eget kapittel." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Femti år med kryssord." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Den skal jeg fortelle om i koret." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Hørte det på radioen i 1987." }
     ],
     "nesten": [
       { "hvem": "trygve", "tekst": "Skrivefeil teller som teknikk." },
@@ -140,7 +266,16 @@
       { "hvem": "klatrer", "tekst": "Au. Stoltheten." },
       { "hvem": "klatrer", "figur": "pal", "tekst": "Der røk en teipbit." },
       { "hvem": "klatrer", "figur": "bendik", "tekst": "Skulle ikke ha droppet beindagen." },
-      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Utenfor feilmarginen. Godt utenfor." }
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Utenfor feilmarginen. Godt utenfor." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Feil smurning." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Teip hjelper ikke mot sånt." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Feil teknikk. Trenger mer volum." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Det var kalken. For mye eller for lite." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Fortegnsfeil." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Der sviktet antakelsen." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Oi sann." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Huff. Det var votten." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Den hadde jeg på tunga i går." }
     ],
     "brukt": [
       { "hvem": "trygve", "tekst": "Den har du brukt. Nytt triks, takk." },
@@ -163,7 +298,10 @@
       { "hvem": "trygve", "tekst": "Pust. Gratis og undervurdert." },
       { "hvem": "klatrer", "tekst": "Underarmene har meldt seg." },
       { "hvem": "klatrer", "tekst": "Dette går fint, sier jeg høyt." },
-      { "hvem": "klatrer", "figur": "pal", "tekst": "Kjennes som hele skisesongen på en gang." }
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Kjennes som hele skisesongen på en gang." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Fin pump. Helt feil sted." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Armene går på overtid." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Litt stiv i fingrene. Det går over." }
     ],
     "pumpe80": [
       { "hvem": "trygve", "tekst": "Syra kommer. Ta den imot som en venn." },
@@ -173,7 +311,9 @@
       { "hvem": "klatrer", "tekst": "Fingrene vurderer å si opp." },
       { "hvem": "klatrer", "tekst": "Jeg skjelver ikke. Jeg vibrerer." },
       { "hvem": "klatrer", "figur": "bendik", "tekst": "Dette er mer volum enn planlagt." },
-      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Materialet nærmer seg flytegrensen." }
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Materialet nærmer seg flytegrensen." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Syre helt ut i skiskoene." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Nå kjennes det i strikkearmen." }
     ],
     "pumpe95": [
       { "hvem": "trygve", "tekst": "NÅ, kompis. Nå." },
@@ -181,7 +321,9 @@
       { "hvem": "trygve", "tekst": "Skriv! Før fingrene går hjem." },
       { "hvem": "klatrer", "tekst": "Henger i en negl og ren stahet." },
       { "hvem": "klatrer", "tekst": "Kan noen andre ta over litt?" },
-      { "hvem": "klatrer", "tekst": "Hei, snøfonn. Ikke ennå." }
+      { "hvem": "klatrer", "tekst": "Hei, snøfonn. Ikke ennå." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Ingen spotter. Ingen spotter!" },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Nå må du skjerpe deg, Turid." }
     ],
     "hylle": [
       { "hvem": "trygve", "tekst": "Hylle! Nyt den så lenge du tør." },
@@ -193,7 +335,16 @@
       { "hvem": "klatrer", "tekst": "Herfra ser man tydelig at det er langt igjen." },
       { "hvem": "klatrer", "figur": "pal", "tekst": "På tide å teipe om." },
       { "hvem": "klatrer", "figur": "bendik", "tekst": "Ingen speil her. Poserer likevel." },
-      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Risikomatrisen har fått et rødt hjørne." }
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Risikomatrisen har fått et rødt hjørne." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Her burde noen solgt vafler." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Fine forhold for en høneblund." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Pause mellom settene. Strengt tre minutter." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Proteinet må inn nå. Tror jeg." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Stabil likevekt. Endelig." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Tar en rask utmattingsanalyse av armene." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Her passer det med en appelsin." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Nydelig utsikt. Søstera mi må få bilde." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Kunne strikket en halv sokk her." }
     ],
     "hvilte": [
       { "hvem": "trygve", "tekst": "Aktiv hvile. Ligg helt stille, aktivt." },
@@ -204,7 +355,8 @@
       { "hvem": "klatrer", "tekst": "Appelsin. Alt ordner seg." },
       { "hvem": "klatrer", "figur": "pal", "tekst": "Skulle blunde i to minutter." },
       { "hvem": "klatrer", "figur": "bendik", "tekst": "Drikker shake av ren vane." },
-      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Lar systemet dempes ut." }
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Lar systemet dempes ut." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Kaffe fra termosen. Da lever vi igjen." }
     ],
     "videre": [
       { "hvem": "trygve", "tekst": "Der snakker vi!" },
@@ -214,7 +366,17 @@
       { "hvem": "klatrer", "tekst": "Angrer allerede. Går likevel." },
       { "hvem": "klatrer", "tekst": "Det er jo bare oppover." },
       { "hvem": "klatrer", "figur": "pal", "tekst": "Har betalt for hele dagen." },
-      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Sikkerhetsfaktor 1,0. Kjører på." }
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Sikkerhetsfaktor 1,0. Kjører på." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "En tur til, som vi sier." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Det blir en fin nedkjøring. Til slutt." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Ett sett til." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Ingen hopper over toppdagen." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "I dag får beina være med." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Full fart forover." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Modellen sier det går. Modellen henger ikke her." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Opp med deg, Turid." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Middagen lager ikke seg selv." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Rolig og jevnt, så kommer man langt." }
     ],
     "uvaerNaermerSeg": [
       { "hvem": "trygve", "tekst": "Det mørkner i vest. Tempo!" },
@@ -224,7 +386,9 @@
       { "hvem": "klatrer", "tekst": "Vinden har begynt å mene ting." },
       { "hvem": "klatrer", "tekst": "Det lukter sludd." },
       { "hvem": "klatrer", "figur": "pal", "tekst": "Det der blir ikke pudder." },
-      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Trykket faller. Helst ikke jeg." }
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Trykket faller. Helst ikke jeg." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Det der er ikke kalkskyer." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Det trekker opp. Kneet sa fra i morges." }
     ],
     "uvaerTraff": [
       { "hvem": "trygve", "tekst": "Der kom det. Alt er tyngre nå." },
@@ -233,7 +397,9 @@
       { "hvem": "klatrer", "tekst": "Allværsjakka har møtt sin overmann." },
       { "hvem": "klatrer", "tekst": "Regnet går sidelengs. Det gjør jeg også snart." },
       { "hvem": "klatrer", "tekst": "Kjenner ikke fingrene. Regner med at de er der." },
-      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Grov sjø. Midt på fjellet." }
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Grov sjø. Midt på fjellet." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Sludd. Skiføret blir elendig." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Godt jeg tok med sydvesten." }
     ],
     "marin": [
       { "hvem": "trygve", "tekst": "GM under null. Få ned tyngdepunktet, kompis." },
@@ -249,9 +415,14 @@
       { "hvem": "klatrer", "tekst": "Knærne slår i berget. Klassisk slamming." },
       { "hvem": "klatrer", "tekst": "Froude-tallet er lavt. Faretruende lavt." },
       { "hvem": "klatrer", "tekst": "Slepetanken på Tyholt hadde i det minste rekkverk." },
-      { "hvem": "klatrer", "tekst": "Kontet hydro. Nå konter jeg i høyden." },
+      { "hvem": "klatrer", "tekst": "Kontet hydro. Nå konter jeg i høyden.", "figur": "bendik" },
       { "hvem": "klatrer", "figur": "sunniva", "tekst": "Endelig mine spørsmål. Uheldig sted." },
-      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Regnestaven dingler. Den hjelper moralsk." }
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Regnestaven dingler. Den hjelper moralsk." },
+      { "hvem": "trygve", "tekst": "Negativ GM, kompis! Bøy knærne!" },
+      { "hvem": "trygve", "tekst": "Bølgelast! Eller var det bare vinden?" },
+      { "hvem": "klatrer", "tekst": "Bernoulli lovte løft. Hvor blir det av?" },
+      { "hvem": "klatrer", "tekst": "Våt flate. Endelig noe jeg har regnet på." },
+      { "hvem": "klatrer", "tekst": "Armene har nådd utmattingsgrensen. Pensum stemte." }
     ],
     "gunnvor": [
       { "hvem": "gunnvor", "tekst": "Gunnvor tygger. Veldig sakte." },
@@ -281,39 +452,64 @@
       { "hvem": "trygve", "tekst": "TOPPEN! Jeg gråter. Inni deg." },
       { "hvem": "trygve", "tekst": "Visste det hele tiden. Nesten." },
       { "hvem": "trygve", "tekst": "Nyt det. Du skal ned igjen også." },
-      { "hvem": "turid", "tekst": "Der er du jo! Kaffen er lunken ennå." },
-      { "hvem": "turid", "tekst": "Velkommen opp! Jeg har sittet her en time." },
+      { "hvem": "turid", "tekst": "Der er du jo! Kaffen er lunken ennå.", "figur": "pal" },
+      { "hvem": "turid", "tekst": "Velkommen opp! Jeg har sittet her en time.", "figur": "sunniva" },
       { "hvem": "klatrer", "tekst": "Skyene er under meg. Der hører de hjemme." },
       { "hvem": "klatrer", "tekst": "Kommer til å nevne dette i alle samtaler." },
       { "hvem": "klatrer", "figur": "pal", "tekst": "Glemte skiene. Typisk." },
       { "hvem": "klatrer", "figur": "bendik", "tekst": "Toppbilde i singlet. Kort bilde." },
-      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Høyden stemmer med regnestykket. Uvant." }
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Høyden stemmer med regnestykket. Uvant." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Nå mangler jeg bare nedkjøringen." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Dette teller som kondisjon." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Ingen kommer til å tro meg. Ta bildet." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Toppunkt funnet uten å derivere." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Ingen høyere verdier i området." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Kaffe på toppen. Som vanlig." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Der var vi. I god tid før koret." },
+      { "hvem": "turid", "figur": "pal", "tekst": "Så bra du kom! Teipen din henger etter." },
+      { "hvem": "turid", "figur": "bendik", "tekst": "Velkommen opp! Fryser du ikke i den trøya?" },
+      { "hvem": "turid", "figur": "bendik", "tekst": "Så sterk du er! Kan du åpne termosen?" },
+      { "hvem": "turid", "figur": "sunniva", "tekst": "Du som er ingeniør: Lekker denne termosen?" }
     ],
     "snudde": [
       { "hvem": "trygve", "tekst": "Jeg er skuffet. Og litt lettet." },
       { "hvem": "trygve", "tekst": "Klokt. Ikke si det til noen." },
-      { "hvem": "turid", "tekst": "Fornuftig! Fjellet ligger der i morgen også." },
-      { "hvem": "turid", "tekst": "Snu er ingen skam. Har bare aldri prøvd." },
+      { "hvem": "turid", "tekst": "Fornuftig! Fjellet ligger der i morgen også.", "figur": "pal" },
+      { "hvem": "turid", "tekst": "Snu er ingen skam. Har bare aldri prøvd.", "figur": "bendik" },
       { "hvem": "klatrer", "tekst": "Det heter taktisk tilbaketog." },
       { "hvem": "klatrer", "tekst": "Rekker fredagstacoen." },
       { "hvem": "klatrer", "tekst": "Jeg hadde klart det. Motbevis det." },
       { "hvem": "klatrer", "tekst": "Tok en voksen avgjørelse. Ekkel følelse." },
       { "hvem": "klatrer", "figur": "pal", "tekst": "Sparer beina til pudderet." },
       { "hvem": "klatrer", "figur": "bendik", "tekst": "Snur mens pumpen ennå synes i speilet." },
-      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Godkjent i alle grensetilstander." }
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Godkjent i alle grensetilstander." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Vi tar den en annen dag." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Vaflene blir jo kalde." },
+      { "hvem": "turid", "figur": "sunniva", "tekst": "Klokt. Ta en vaffel med deg ned." }
     ],
     "falt": [
       { "hvem": "trygve", "tekst": "Ti av ti for landingen. Null for resten." },
       { "hvem": "trygve", "tekst": "Det var ikke deg. Det var tyngdekraften." },
       { "hvem": "trygve", "tekst": "Opp igjen. Mestere børster av seg snøen." },
-      { "hvem": "turid", "tekst": "Uff da! Lå du godt, i hvert fall?" },
+      { "hvem": "turid", "tekst": "Uff da! Lå du godt, i hvert fall?", "figur": "pal" },
       { "hvem": "klatrer", "tekst": "Snøen tok imot. Egoet traff noe hardere." },
       { "hvem": "klatrer", "tekst": "Jeg skulle ned uansett." },
       { "hvem": "klatrer", "tekst": "Har snø på steder jeg ikke visste om." },
       { "hvem": "klatrer", "tekst": "Det står igjen et hull i snøen. Formet som meg." },
       { "hvem": "klatrer", "figur": "pal", "tekst": "Sesongens beste pudder." },
       { "hvem": "klatrer", "figur": "bendik", "tekst": "Sixpacken tok mesteparten." },
-      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Fritt fall. Læreboka hadde rett." }
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Fritt fall. Læreboka hadde rett." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Det var nok feil smurning." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Landet i løssnø. Tar det som en seier." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Kontrollert senkefase. Nesten." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Kalk overalt. Nei, det er snø." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Snøen hadde god demping." },
+      { "hvem": "klatrer", "figur": "sunniva", "tekst": "Luftmotstanden hjalp ikke nevneverdig." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Nei, men så mye snø!" },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Det tar vi ikke opp i koret." },
+      { "hvem": "klatrer", "figur": "turid", "tekst": "Snøen var mykere før." },
+      { "hvem": "turid", "figur": "bendik", "tekst": "Uff! Nå tar du på deg jakke." },
+      { "hvem": "turid", "figur": "sunniva", "tekst": "For en fin landing! Har du regnet på den?" }
     ]
   },
   "utstyr": {
@@ -321,7 +517,13 @@
     "proteinshake": { "navn": "Proteinshake", "beskrivelse": "Neste glipp koster ingenting." },
     "formelsamling": { "navn": "Formelsamling", "beskrivelse": "Viser første bokstav i et greit svar." },
     "skifeller": { "navn": "Skifeller", "beskrivelse": "Gli forbi spørsmålet. Tre nye grep, gratis." },
-    "termos": { "navn": "Termos", "beskrivelse": "En hvil på hylla uten å miste tid." }
+    "termos": { "navn": "Termos", "beskrivelse": "En ekstra hvil på hylla, uten å miste tid." }
+  },
+  "figurer": {
+    "pal": { "navn": "Pudder-Pål", "beskrivelse": "Skibom. Har teip på alt, også det som er helt." },
+    "bendik": { "navn": "Benk-Bendik", "beskrivelse": "Singlet i snøen og en sky av kalk." },
+    "sunniva": { "navn": "Skrog-Sunniva", "beskrivelse": "Sivilingeniør i kjeledress. Regnestaven henger der tauet skulle vært." },
+    "turid": { "navn": "Tante Turid", "beskrivelse": "67 år, anorakk og termos. Ikke andpusten." }
   },
   "grader": ["Innendørsklatrer", "Helgekriger", "Skiboms", "Tindebums", "Tinderangel", "Tante Turid"],
   "prestasjoner": [
@@ -334,6 +536,14 @@
     { "id": "uten-glipp", "navn": "Fluelim", "beskrivelse": "Nå toppen uten en eneste glipp." },
     { "id": "snoengel", "navn": "Snøengel", "beskrivelse": "Fall tre ganger." },
     { "id": "sjobein", "navn": "Sjøbein", "beskrivelse": "Kom gjennom Marinpartiet uten glipp." },
-    { "id": "inventar", "navn": "Fast inventar", "beskrivelse": "Klatre Dagens tur sju dager på rad." }
+    { "id": "inventar", "navn": "Fast inventar", "beskrivelse": "Sju Dagens tur på rad. Én hviledag er lov." }
+  ],
+  "om": [
+    "Du klatrer Store Vengetind, og hvert grep er et spørsmål. Sjeldne svar gir mer hvile. På hver hylle velger du om du tør mer.",
+    "Spill, ikke førerbok. Ikke klatre uten tau på ordentlig.",
+    "Linja i spillet er ikke en ekte rutebeskrivelse. Ikke bruk den til å finne veien i fjellet.",
+    "Friksjonen på et svar er vår egen vurdering av hvor opplagt det er. Det er ikke statistikk.",
+    "Alt lagres bare på denne enheten. Ingen konto og ingen sporing. Vil du melde fra om et svar, åpner du selv en sak på GitHub.",
+    "Terrengdata © Kartverket (CC BY 4.0)"
   ]
 }
