@@ -417,10 +417,30 @@ describe('Protest', () => {
     const ned = svar(t, 'tull');
     expect(ned).toMatchObject({ fase: 'ferdig', pumpe: 100 });
     const { tilstand, hendelser } = protest(ned);
-    expect(tilstand).toMatchObject({ fase: 'svarer', pumpe: 95, aktivt: t.aktivt });
+    expect(tilstand).toMatchObject({ fase: 'svarer', pumpe: 85, aktivt: t.aktivt });
     expect(tilstand.resultat).toBeUndefined();
     expect(hendelser).toEqual([{ type: 'protestGodtatt', tekst: 'tull', reddet: true }]);
     expect(svar(tilstand, 'a1').steg).toBe(1);
+  });
+
+  it('leaves room to breathe after reviving a fall from a clamped last slip', () => {
+    const ned = svar({ ...velg(iSeksjon(1)), pumpe: 99.7 }, 'tull');
+    const opp = protest(ned).tilstand;
+    expect(opp).toMatchObject({ fase: 'svarer', pumpe: balanse.maksPump - 15 });
+    expect(neste(opp, { type: 'TIKK', dt: 3 }).fase).toBe('svarer');
+  });
+
+  it('caps the pump when time ran out after the slip too', () => {
+    const glipp = svar({ ...velg(iSeksjon(1)), pumpe: 80 }, 'tull');
+    const ned = neste(glipp, { type: 'TIKK', dt: 30 });
+    expect(ned.fase).toBe('ferdig');
+    expect(protest(ned).tilstand).toMatchObject({ fase: 'svarer', pumpe: 85 });
+  });
+
+  it('does not cap the pump while still climbing', () => {
+    const glipp = svar({ ...velg(iSeksjon(1)), pumpe: 87 }, 'tull');
+    expect(glipp).toMatchObject({ fase: 'svarer', pumpe: 99 });
+    expect(protest(glipp).tilstand.pumpe).toBe(87);
   });
 
   it('is not spent when the refund would not save you', () => {

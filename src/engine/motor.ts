@@ -257,8 +257,11 @@ export const lagMotor: LagMotor = ({ bank, matcher, normaliser, balanse: b }) =>
     const sg = t.sisteGlipp;
     const etterFall = t.fase === 'ferdig' && t.resultat?.utfall === 'falt';
     if (!sg || t.harProtestert || !t.aktivt || (t.fase !== 'svarer' && !etterFall)) return ingen;
-    const pumpe = Math.max(0, t.pumpe - sg.pumpe);
-    if (etterFall && pumpe >= b.maksPump) return ingen;
+    const refundert = Math.max(0, t.pumpe - sg.pumpe);
+    // A fall the refund can't undo stays one. A revived climber also gets room to breathe, or the protest is wasted.
+    if (etterFall && refundert >= b.maksPump) return ingen;
+    const { protestPusterom = 0 } = b as Balanse & { protestPusterom?: number };
+    const pumpe = etterFall ? Math.min(refundert, b.maksPump - protestPusterom) : refundert;
     const neste: Tilstand = {
       ...uten(t, 'sisteGlipp', 'resultat'),
       fase: 'svarer',

@@ -32,6 +32,13 @@
   letter-spacing: -0.02em;
 }
 
+/* Narrowest phones: four digits at full size push the 150px gauge off the right edge. */
+@container app (max-width: 346px) {
+  .hud-moh span {
+    font-size: 2.125rem;
+  }
+}
+
 /* The forearm: elbow to mitten. The fill creeps from the elbow as --pumpe (0-1) grows. */
 .hud-pumpe {
   --pumpefarge: var(--fjord);

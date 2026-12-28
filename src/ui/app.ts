@@ -204,6 +204,7 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
     hud.hidden = navn === 'start' || navn === 'resultat';
     if (navn === 'klatring') klatring.vernGrep();
     if (navn === 'hylle' && tilstand) {
+      hylle.taMelding(klatring.meldingElement);
       hylle.vern();
       tegnHylle(tilstand);
       fokuser(hylle.tittel);
@@ -345,6 +346,10 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
           klatring.tomMelding();
           klatring.tomSvar();
           break;
+        case 'videre':
+          klatring.tomMelding();
+          hylle.tomMelding();
+          break;
         case 'utstyrBrukt': {
           const tekst = t(`sekk.brukt.${h.utstyr}`, {
             navn: utstyrNavn(h.utstyr), pump: balanse.sekk.kalkPump, hint: h.hint ?? '',
@@ -408,7 +413,8 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
       }
     }
     // Using an item never hides a slip that can still be protested.
-    if (tingMelding && !(klatring.meldingType() === 'glipp' && kanProtestere(s))) klatring.melding('brukt', tingMelding);
+    if (tingMelding && s.fase === 'hylle') hylle.meld(tingMelding);
+    else if (tingMelding && !(klatring.meldingType() === 'glipp' && kanProtestere(s))) klatring.melding('brukt', tingMelding);
 
     // A new hold or a new set of holds wipes the old line; otherwise it stays until there is a new one.
     // A line for the ledge or the result is said there, not in the panel first.
@@ -571,6 +577,7 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
     replikkFor = lagReplikkvelger(s.figur);
     klatring.nySekk(s.proteinshakeAktiv ? [...s.sekk, 'proteinshake'] : s.sekk);
     klatring.tomMelding();
+    hylle.tomMelding();
     klatring.tomSvar();
     klatring.si(undefined, '');
   }
@@ -786,7 +793,11 @@ export function lagApp(app: HTMLElement, params: URLSearchParams) {
   fjell.vis2d();
   tegn();
   lydEndret();
-  folgFlate(app, malFriFlate);
+  folgFlate(app, () => {
+    // Not from the ResizeObserver below: changing the slab inside its own callback is reported as an error.
+    if (synlig === 'hylle') hylle.tilpass();
+    malFriFlate();
+  });
   if (typeof ResizeObserver === 'function') {
     const observator = new ResizeObserver(() => malFriFlate());
     for (const element of app.querySelectorAll('.fjell, .hud, .panel, .hylle, .resultat')) observator.observe(element);

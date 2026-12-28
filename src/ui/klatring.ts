@@ -90,6 +90,7 @@ export function lagKlatreSkjerm(skjerm: HTMLElement, balanse: Balanse, valg: Kla
   return {
     felt,
     rad,
+    meldingElement: melding,
     /** A new or resumed run: one button per item, and each keeps its place so a double tap can't use the next one. */
     nySekk(ting: readonly Utstyr[]): void {
       // The thermos is for the ledge only.

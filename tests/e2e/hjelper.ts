@@ -94,6 +94,15 @@ export class Klatrer {
 /** Wrong answers that no matcher should accept, all different (the same one twice is free). */
 export const tull = (n: number) => `xqzv ${'q'.repeat(n + 1)}${n}`;
 
+/**
+ * Stops the pump that builds with time (the game believes the tab is in the background), so a test that answers wrong
+ * until the fall gets there by slips alone, however slow the machine is.
+ */
+export const frysPumpetid = (page: Page) =>
+  page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+  });
+
 /** The altitude shown in the HUD. */
 export const moh = (page: Page) => page.locator('.hud-moh span').first();
 

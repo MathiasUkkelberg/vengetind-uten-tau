@@ -450,7 +450,7 @@ describe('what a player would try', () => {
     'marin-019|bramsegl': 'Bramseil',
     'marin-019|vingseil': 'Vingeseil',
     'marin-020|puller': 'Pullert',
-    'marin-022|metasenterhøgde': 'GM',
+    'marin-022|metasenterhøgde': 'Metasenterhøyde (GM)',
     'marin-023|blokkoeffesient': 'Blokkoeffisient',
     'marin-025|jonsvap': 'JONSWAP',
     'marin-025|breitschneider': 'Bretschneider',

@@ -50,11 +50,13 @@ export interface HylleValg {
 }
 
 export function lagHylleSkjerm(skjerm: HTMLElement, balanse: Balanse, valg: HylleValg) {
+  const flis = finn('.hylle', skjerm);
   const tittel = finn<HTMLHeadingElement>('h2', skjerm);
   const replikk = finn('.replikk', skjerm);
   const innsats = finn('.hylle-innsats', skjerm);
   const rad = finn('.hylle-valg', skjerm);
   const hint = finn('.hint', skjerm);
+  const melding = finn('.melding', skjerm);
   tittel.tabIndex = -1;
 
   const hvil = knapp('hvil', 'sekundar', '');
@@ -69,8 +71,41 @@ export function lagHylleSkjerm(skjerm: HTMLElement, balanse: Balanse, valg: Hyll
   klikk(videre, valg.videre);
   klikk(snu, valg.snu);
 
+  /**
+   * The slab can't scroll on every phone: the talk gives way first, then the hint, so the buttons stay on screen and
+   * the heading stays clear of the sound button. Offsets, not rects: the slab may still be sliding in.
+   */
+  const tilpass = (): void => {
+    replikk.style.display = hint.style.display = '';
+    const lyd = skjerm.parentElement?.querySelector<HTMLElement>('.lydknapp');
+    const trang = () =>
+      flis.scrollHeight > flis.clientHeight ||
+      (!!lyd && tittel.offsetLeft < lyd.offsetLeft + lyd.offsetWidth &&
+        flis.offsetTop + tittel.offsetTop < lyd.offsetTop + lyd.offsetHeight);
+    for (const linje of [replikk, hint]) {
+      if (!trang()) return;
+      linje.style.display = 'none';
+    }
+  };
+
   return {
     tittel,
+    tilpass,
+    /** The word on the answer moves up with the climber: read here, and no longer waiting on the wall. */
+    taMelding(fra: HTMLElement): void {
+      settAttr(melding, 'data-type', fra.dataset.type);
+      melding.replaceChildren(...fra.childNodes);
+      fra.removeAttribute('data-type');
+    },
+    /** An item used here, such as the thermos. */
+    meld(tekst: string): void {
+      melding.dataset.type = 'brukt';
+      melding.textContent = tekst;
+    },
+    tomMelding(): void {
+      melding.removeAttribute('data-type');
+      melding.replaceChildren();
+    },
     vis(s: Tilstand, linje: Replikk | undefined, hintTekst: string): void {
       const i = innsatsFor(s, balanse);
       settTekst(tittel, t('hylle.tittel', { moh: s.moh, navn: SEKSJONER[s.seksjon]!.navn }));
@@ -88,6 +123,7 @@ export function lagHylleSkjerm(skjerm: HTMLElement, balanse: Balanse, valg: Hyll
         if (!termos.parentElement) rad.append(termos);
         settAttr(termos, 'aria-disabled', kanBrukes('termos', s) ? undefined : 'true');
       } else termos.remove();
+      tilpass();
     },
     vern: () => vern([hvil, videre, snu]),
   };

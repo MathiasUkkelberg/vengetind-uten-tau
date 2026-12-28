@@ -1,7 +1,9 @@
 // The three endings (phase-1.md, criterion 1), on every size and both engines.
 import { SEKSJONER, TOPP_MOH } from '../../src/contracts';
 import { expect, test } from './fixtures';
-import { Klatrer, app, felt, fase, knapp, moh, pumpe, send, skud, sporsmalId, start, tull, velg } from './hjelper';
+import {
+  Klatrer, app, felt, fase, frysPumpetid, knapp, moh, pumpe, send, skud, sporsmalId, start, tull, velg,
+} from './hjelper';
 
 test('@topp climbs all six sections to the summit', async ({ page }, info) => {
   await start(page);
@@ -22,9 +24,17 @@ test('@topp climbs all six sections to the summit', async ({ page }, info) => {
     if (seksjon.id < 5) {
       await expect(app(page)).toHaveAttribute('data-fase', 'hylle');
       await expect(moh(page)).toHaveText(String(seksjon.tilMoh));
+      // The word on the answer that reached the ledge is read here, and doesn't follow back onto the wall.
+      const paHylla = page.locator('[data-skjerm="hylle"] .melding');
+      await expect(paHylla).toBeVisible();
+      await expect(paHylla).toHaveAttribute('data-type', /^(riktig|nesten)$/);
+      await expect(paHylla.locator('.friksjon')).toHaveCount(1);
       if (seksjon.id === 1) await skud(page, info, 'hylle');
       if (await knapp(page, 'hvil').isEnabled()) await knapp(page, 'hvil').click();
       await klatrer.videre();
+      const paVeggen = page.locator('[data-skjerm="klatring"] .melding');
+      await expect(paVeggen).toBeEmpty();
+      await expect(paVeggen).not.toHaveAttribute('data-type');
     }
   }
   await expect(app(page)).toHaveAttribute('data-fase', 'ferdig');
@@ -58,6 +68,7 @@ test('@fall slips out of Gymbro-svaene, but never out of Anmarsjen', async ({ pa
   await expect.poll(() => pumpe(page)).toBeGreaterThanOrEqual(before + 10);
   await expect(page.locator('.melding[data-type="glipp"]')).toBeVisible();
   await skud(page, info, 'glipp');
+  await frysPumpetid(page);
   for (let n = 1; n < 12 && (await fase(page)) === 'svarer'; n++) await send(page, tull(n));
   await expect(app(page)).toHaveAttribute('data-fase', 'ferdig');
   await expect(app(page)).toHaveAttribute('data-utfall', 'falt');

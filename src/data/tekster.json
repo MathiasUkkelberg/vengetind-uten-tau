@@ -57,7 +57,7 @@
     "resultat.ingenSvar": "Ingen treff",
     "resultat.urfjell": "Urfjell du kunne brukt",
     "hint.velgGrep": "Små grep gir flere steg, men verre spørsmål.",
-    "hint.svar": "Pumpa stiger mens du tenker. Full pumpe, og du faller.",
+    "hint.svar": "Pumpa er syra i armene. Den stiger mens du tenker, og blir den full, faller du.",
     "hint.hylle": "Snur du nå, er høyden din. Faller du siden, ryker den.",
     "pause.tittel": "Pause",
     "pause.fortsett": "Fortsett",
@@ -89,7 +89,7 @@
     "steg.tilToppen": "{steg} steg til toppen",
     "hud.trykk": "Trykk {pumpe} bar",
     "hint.riktig": "Sjeldne svar gir mer hvile.",
-    "hint.sekk": "Pumpa? Bruk noe fra sekken.",
+    "hint.sekk": "Mye pump? Bruk noe fra sekken.",
     "navn.trygve": "Trygve",
     "navn.turid": "Turid",
     "sekk.bruk": "Bruk {navn}",
@@ -234,7 +234,7 @@
       { "hvem": "klatrer", "figur": "pal", "tekst": "Lærte den i en heiskø." },
       { "hvem": "klatrer", "figur": "bendik", "tekst": "Hodet har også vært på trening." },
       { "hvem": "klatrer", "figur": "sunniva", "tekst": "Sto i en fotnote. Jeg leser fotnoter." },
-      { "hvem": "klatrer", "figur": "pal", "tekst": "Skibom, men belest." },
+      { "hvem": "klatrer", "figur": "pal", "tekst": "Skibum, men belest." },
       { "hvem": "klatrer", "figur": "pal", "tekst": "Den var ferskere enn morgensnøen." },
       { "hvem": "klatrer", "figur": "bendik", "tekst": "Ny pers i hodet." },
       { "hvem": "klatrer", "figur": "bendik", "tekst": "Noen så den, ikke sant? Noen?" },
@@ -475,13 +475,13 @@
       { "hvem": "trygve", "tekst": "Jeg er skuffet. Og litt lettet." },
       { "hvem": "trygve", "tekst": "Klokt. Ikke si det til noen." },
       { "hvem": "turid", "tekst": "Fornuftig! Fjellet ligger der i morgen også.", "figur": "pal" },
-      { "hvem": "turid", "tekst": "Snu er ingen skam. Har bare aldri prøvd.", "figur": "bendik" },
+      { "hvem": "turid", "tekst": "Det er ingen skam å snu. Har bare aldri prøvd.", "figur": "bendik" },
       { "hvem": "klatrer", "tekst": "Det heter taktisk tilbaketog." },
       { "hvem": "klatrer", "tekst": "Rekker fredagstacoen." },
       { "hvem": "klatrer", "tekst": "Jeg hadde klart det. Motbevis det." },
       { "hvem": "klatrer", "tekst": "Tok en voksen avgjørelse. Ekkel følelse." },
       { "hvem": "klatrer", "figur": "pal", "tekst": "Sparer beina til pudderet." },
-      { "hvem": "klatrer", "figur": "bendik", "tekst": "Snur mens pumpen ennå synes i speilet." },
+      { "hvem": "klatrer", "figur": "bendik", "tekst": "Snur mens pumpa ennå synes i speilet." },
       { "hvem": "klatrer", "figur": "sunniva", "tekst": "Godkjent i alle grensetilstander." },
       { "hvem": "klatrer", "figur": "turid", "tekst": "Vi tar den en annen dag." },
       { "hvem": "klatrer", "figur": "turid", "tekst": "Vaflene blir jo kalde." },
@@ -520,12 +520,12 @@
     "termos": { "navn": "Termos", "beskrivelse": "En ekstra hvil på hylla, uten å miste tid." }
   },
   "figurer": {
-    "pal": { "navn": "Pudder-Pål", "beskrivelse": "Skibom. Har teip på alt, også det som er helt." },
+    "pal": { "navn": "Pudder-Pål", "beskrivelse": "Skibum. Har teip på alt, også det som er helt." },
     "bendik": { "navn": "Benk-Bendik", "beskrivelse": "Singlet i snøen og en sky av kalk." },
     "sunniva": { "navn": "Skrog-Sunniva", "beskrivelse": "Sivilingeniør i kjeledress. Regnestaven henger der tauet skulle vært." },
     "turid": { "navn": "Tante Turid", "beskrivelse": "67 år, anorakk og termos. Ikke andpusten." }
   },
-  "grader": ["Innendørsklatrer", "Helgekriger", "Skiboms", "Tindebums", "Tinderangel", "Tante Turid"],
+  "grader": ["Innendørsklatrer", "Helgekriger", "Skibums", "Tindebums", "Tinderangler", "Tante Turid"],
   "prestasjoner": [
     { "id": "voksen", "navn": "Voksen", "beskrivelse": "Snu i tide tre ganger på rad." },
     { "id": "forste-topp", "navn": "Utsikt", "beskrivelse": "Nå toppen for første gang." },
@@ -536,13 +536,17 @@
     { "id": "uten-glipp", "navn": "Fluelim", "beskrivelse": "Nå toppen uten en eneste glipp." },
     { "id": "snoengel", "navn": "Snøengel", "beskrivelse": "Fall tre ganger." },
     { "id": "sjobein", "navn": "Sjøbein", "beskrivelse": "Kom gjennom Marinpartiet uten glipp." },
-    { "id": "inventar", "navn": "Fast inventar", "beskrivelse": "Sju Dagens tur på rad. Én hviledag er lov." }
+    { "id": "inventar", "navn": "Fast inventar", "beskrivelse": "Dagens tur sju dager på rad. Én hviledag er lov." }
   ],
   "om": [
-    "Du klatrer Store Vengetind, og hvert grep er et spørsmål. Sjeldne svar gir mer hvile. På hver hylle velger du om du tør mer.",
+    "Du klatrer Store Vengetind, og hvert grep er et spørsmål. Alle riktige svar teller, men sjeldnere svar gir mer hvile og flere stilpoeng.",
+    "Pumpa viser hvor slitne armene er. Den stiger mens du tenker og når du glipper. Blir den full, faller du.",
+    "Mellom partiene ligger hyllene. Der står pumpa stille, du kan hvile én gang for 15 minutter, og så velger du om du tør mer.",
+    "Snur du i tide, er høyden din. Faller du, ender du på hylla under den siste du nådde, og stilpoengene halveres.",
+    "Uværet kommer i løpet av dagen. Etter det stiger pumpa fortere, og svarene får dårligere friksjon.",
     "Spill, ikke førerbok. Ikke klatre uten tau på ordentlig.",
     "Linja i spillet er ikke en ekte rutebeskrivelse. Ikke bruk den til å finne veien i fjellet.",
-    "Friksjonen på et svar er vår egen vurdering av hvor opplagt det er. Det er ikke statistikk.",
+    "Friksjon er hvor godt et svar sitter, fra Polert (opplagt) til Urfjell (sjeldent). Det er vår egen vurdering, ikke statistikk.",
     "Alt lagres bare på denne enheten. Ingen konto og ingen sporing. Vil du melde fra om et svar, åpner du selv en sak på GitHub.",
     "Terrengdata © Kartverket (CC BY 4.0)"
   ]

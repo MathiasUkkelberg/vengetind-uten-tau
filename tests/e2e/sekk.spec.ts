@@ -1,8 +1,12 @@
 // The five items and Protest (phase-2.md, criterion 4), and the double taps a phone gives them.
 import type { Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
+import type { Tilstand } from '../../src/contracts';
 import { expect, test } from './fixtures';
-import { Klatrer, app, felt, grep, knapp, lagret, pumpe, send, skud, sporsmalId, start, tull, velg } from './hjelper';
+import {
+  Klatrer, aapneFri, app, felt, frysPumpetid, grep, hovedknapp, knapp, lagret, lastPaaNytt, moh, pumpe, send, skud,
+  sporsmalId, start, tull, velg,
+} from './hjelper';
 
 const view = '&visning=2d';
 const ting = (page: Page, u: string) => page.locator(`.sekk-ting[data-utstyr="${u}"]`);
@@ -125,6 +129,7 @@ test('@protest saves a fall, which then does not count in the statistics', async
   await klatrer.videre();
   await velg(page, 0);
   const id = await sporsmalId(page);
+  await frysPumpetid(page);
   for (let n = 0; n < 12 && (await app(page).getAttribute('data-fase')) === 'svarer'; n++) await send(page, tull(n));
   await expect(app(page)).toHaveAttribute('data-utfall', 'falt');
   expect((await lagret(page)).fremgang).toMatchObject({ turer: 1, fall: 1 });
@@ -185,3 +190,69 @@ test('@misbruk double taps on the buttons that change screen or toggle do one th
   await expect(app(page), 'the second tap started a run').toHaveAttribute('data-fase', 'start');
   await expect(page.locator('dialog[open]'), 'the second tap opened a dialog').toHaveCount(0);
 });
+
+/** A wet, late Fritur on the ledge after section 2, with the thermos in the pack. */
+const paHyllaVaat: Tilstand = {
+  modus: 'fritur', seed: 1, dato: '2026-12-28', figur: 'pal', roligTempo: false, fase: 'hylle',
+  seksjon: 2, steg: 5, omkast: 0, moh: 1223, pumpe: 30, minutter: 262, uvaerMin: 220, vatt: true,
+  tilbud: [], sekk: ['termos', 'kalk'], proteinshakeAktiv: false, harHvilt: false, harProtestert: false,
+  stil: 0, logg: [], protester: [],
+};
+
+/**
+ * What a finger can't reach without scrolling: a button that sticks out of the screen, or is cut off or covered.
+ * Nothing here may scroll, and neither may locator.click() before it: both move hidden overflow, which a finger can't.
+ */
+const utenforRekkevidde = (page: Page, velgere: string[]) =>
+  page.evaluate((alle) => alle.flatMap((velger) => {
+    const el = document.querySelector(velger);
+    if (!el) return [`${velger} is missing`];
+    const r = el.getBoundingClientRect();
+    const inne = r.width > 0 && r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5;
+    const treffes = [r.top + 3, r.bottom - 3].every((y) => el.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+    return inne && treffes ? [] : [`${velger}: ${Math.round(r.top)}-${Math.round(r.bottom)} of ${innerHeight}`];
+  }), velgere);
+
+for (const [width, height] of [[320, 568], [360, 512]] as const) {
+  test(`@sekk every ledge button is on screen without scrolling at ${width}x${height}`, async ({ page }, info) => {
+    test.skip(!info.project.name.endsWith('375x667'), 'sets its own phone size: once per engine is enough');
+    await page.setViewportSize({ width, height });
+    await aapneFri(page);
+    await page.evaluate((tilstand) => {
+      localStorage.setItem('vut:v1', JSON.stringify({ hintSett: true, sekk: tilstand.sekk, annen: { tilstand }, sist: 'annen' }));
+    }, paHyllaVaat);
+    await lastPaaNytt(page);
+    await hovedknapp(page).click();
+    await expect(app(page)).toHaveAttribute('data-fase', 'hylle');
+    const klatrer = new Klatrer(page);
+    await klatrer.videre();
+    await klatrer.tilHylle();
+    await expect(app(page)).toHaveAttribute('data-fase', 'hylle');
+    await expect(moh(page)).toHaveText('1488');
+    const melding = page.locator('[data-skjerm="hylle"] .melding');
+    await expect(melding).toBeVisible();
+    // Which question comes last depends on the bank, so the longest kind of answer is written in, and the slab is
+    // fitted again by the game itself, as after any change of size.
+    await melding.evaluate((el) => (el.firstChild!.textContent = '«Den demokratiske republikken Kongo» sitter'));
+    await page.setViewportSize({ width, height: height - 1 });
+    await page.setViewportSize({ width, height });
+    const linjer = await melding.evaluate((el) => {
+      const tekst = document.createRange();
+      tekst.selectNodeContents(el);
+      return new Set([...tekst.getClientRects()].map((r) => Math.round(r.top / 10))).size;
+    });
+    expect(linjer, 'the test needs a message of two lines').toBeGreaterThan(1);
+
+    const termos = '.hylle-valg [data-utstyr="termos"]';
+    const knapper = ['hvil', 'videre', 'snu'].map((h) => `[data-skjerm="hylle"] [data-handling="${h}"]`);
+    await skud(page, info, `hylle-${width}x${height}`);
+    await expect.poll(() => utenforRekkevidde(page, [...knapper, termos])).toEqual([]);
+
+    const boks = (await page.locator(termos).boundingBox())!;
+    const forTermos = await pumpe(page);
+    await page.touchscreen.tap(boks.x + boks.width / 2, boks.y + boks.height / 2);
+    await expect(page.locator(termos), 'a finger on the thermos uses it').toHaveCount(0);
+    await expect.poll(() => pumpe(page)).toBeLessThan(forTermos);
+    await expect.poll(() => utenforRekkevidde(page, knapper)).toEqual([]);
+  });
+}

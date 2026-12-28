@@ -10,6 +10,7 @@
   "byttGrepPump": 10,
   "maksPump": 100,
   "anmarsjMaksPump": 40,
+  "protestPusterom": 15,
   "hvil": { "pump": 50, "minutter": 15 },
   "uvaer": { "tidligstMin": 205, "senestMin": 255, "pumpFaktor": 1.7, "friksjonTap": 1 },
   "sekk": { "antall": 2, "kalkPump": 25 },

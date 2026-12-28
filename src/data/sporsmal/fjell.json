@@ -963,12 +963,11 @@
       {"s": "Eksosfæren", "f": 4, "a": ["eksosfære", "exosfæren"]},
       {"s": "Ionosfæren", "f": 3, "a": ["ionosfære"]},
       {"s": "Ozonlaget", "f": 2, "a": ["ozon"]},
-      {"s": "Magnetosfæren", "f": 5, "a": ["magnetosfære"]},
       {"s": "Tropopausen", "f": 5},
       {"s": "Stratopausen", "f": 5},
       {"s": "Mesopausen", "f": 5}
     ],
-    "feil": ["biosfæren", "atmosfæren", "hydrosfæren", "fotosfæren", "kromosfæren"],
+    "feil": ["biosfæren", "atmosfæren", "hydrosfæren", "fotosfæren", "kromosfæren", "magnetosfæren", "magnetosfære"],
     "kilde": "Atmosfærens lag, sammenholdt med snl.no «atmosfæren». 2026-12-27"
   }
 ]

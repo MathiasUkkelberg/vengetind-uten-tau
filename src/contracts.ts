@@ -130,6 +130,8 @@ export interface Balanse {
   seksjonPumpFaktor?: readonly number[];
   /** How many ledges a fall costs, see landingMoh. Missing = 1. */
   fallHyller?: number;
+  /** Room a Protest leaves after reviving a fall: pump is at most maksPump − protestPusterom. Missing = 0, no cap. */
+  protestPusterom?: number;
   /** One entry per section: relative chance of drawing each category. Missing = 1. */
   kategoriVekt?: readonly Partial<Record<Kategori, number>>[];
 }
@@ -251,6 +253,7 @@ export interface Tilstand {
  * PROTEST        svarer, or ferdig after a fall, while sisteGlipp is set and harProtestert is false.
  *                Gives back exactly sisteGlipp.pumpe (and the shake). After a fall the run resumes in 'svarer'; if pump
  *                would still be at maksPump after the refund, it is a no-op and the protest isn't spent.
+ *                Otherwise a revived run also gets pump capped at maksPump − protestPusterom. No cap while still climbing.
  * HVIL/SNU/KLATRE_VIDERE  hylle.
  * TIKK           svarer only. dt in seconds, any size ≥ 0; the engine does not clamp it, ui does. Moves pump, never minutes.
  */
