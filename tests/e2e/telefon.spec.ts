@@ -123,6 +123,28 @@ for (const offsetTop of [0, 120]) {
   });
 }
 
+// Phase 3 review, item 1: a slip that comes with a line of talk must show the line, not only the message.
+test('@tastatur the line after a slip is visible above the keyboard', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'phone sizes only');
+  await fakeViewport(page);
+  await start(page);
+  await grep(page, 0).tap();
+  await expect(app(page)).toHaveAttribute('data-fase', 'svarer');
+  await keyboard(page, SYNLIG);
+  await expect(app(page)).toHaveAttribute('data-tastatur', 'oppe');
+
+  // Not every slip gets a line, and a hint takes its place. textContent: a hidden line still has its text.
+  let linje = false;
+  for (let n = 0; n < 6 && !linje && (await app(page).getAttribute('data-fase')) === 'svarer'; n++) {
+    await send(page, tull(n));
+    await expect(felt(page)).toHaveValue(tull(n));
+    await expect(page.locator('.melding[data-type="glipp"]')).toBeVisible();
+    linje = Boolean(await page.locator('.panel .replikk').textContent()) && !(await page.locator('.panel .hint').textContent());
+  }
+  expect(linje, 'no slip gave a line of talk').toBe(true);
+  await expectFits(page, [...ANSWERING, '.panel .replikk'], 0);
+});
+
 test('@tastatur holds keep the keyboard open between moves', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'phone sizes only');
   await start(page, '', { rolig: false });

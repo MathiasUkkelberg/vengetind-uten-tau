@@ -166,7 +166,7 @@
       {"s": "Sandsekk", "f": 3, "a": ["boksesekk", "boksehansker", "boksesekken", "Sandsekken", "Sandsekkene", "Sandsekker", "Sandsekket", "boksesekkene", "boksesekker", "boksesekket", "boksehansk", "boksehansken", "boksehanskeren", "boksehanskeret", "boksehanskerne", "boksesekkenen", "boksesekkenene", "boksesekkener", "boksesekkenet"]},
       {"s": "Plyoboks", "f": 3, "a": ["boks", "kasse", "hoppekasse", "Plyoboksen", "Plyoboksene", "Plyobokser", "Plyobokset", "boksa", "boksen", "boksene", "bokser", "bokset", "kassa", "kassene", "hoppekassa", "hoppekassene"]},
       {"s": "Leg extension", "f": 3, "a": ["beinspark", "beinspark-apparat", "lårmaskin", "Leg extensionen", "Leg extensionene", "Leg extensioner", "Leg extensionet", "beinsparken", "beinsparkene", "beinsparker", "beinsparket", "beinspark-apparaten", "beinspark-apparatene", "beinspark-apparater", "beinspark-apparatet", "lårmaskinen", "lårmaskinene", "lårmaskiner", "lårmaskinet"]},
-      {"s": "Leg curl", "f": 3, "a": ["lårcurlmaskin", "hamstringmaskin", "Leg curlen", "Leg curlene", "Leg curler", "Leg curlet", "lårcurlmaskinen", "lårcurlmaskinene", "lårcurlmaskiner", "lårcurlmaskinet", "hamstringmaskinen", "hamstringmaskinene", "hamstringmaskiner", "hamstringmaskinet"]},
+      {"s": "Leg curl", "f": 3, "a": ["lårcurlmaskin", "hamstringmaskin", "Leg curlen", "Leg curlene", "Leg curler", "Leg curlet", "lårcurlmaskinen", "lårcurlmaskinene", "lårcurlmaskiner", "lårcurlmaskinet", "hamstringmaskinen", "hamstringmaskinene", "hamstringmaskiner", "hamstringmaskinet", "lårcurl"]},
       {"s": "Ribbevegg", "f": 4, "a": ["ribbevegger", "ribbe", "Ribbeveggen", "Ribbeveggene", "Ribbevegget", "ribbeveggeren", "ribbeveggeret", "ribbeveggerne", "ribba", "ribbene"]},
       {"s": "Ezstang", "f": 4, "a": ["curlstang", "sz-stang", "Ezstangen", "Ezstangene", "Ezstanger", "Ezstanget", "curlstangen", "curlstangene", "curlstanger", "curlstanget", "sz-stangen", "sz-stangene", "sz-stanger", "sz-stanget"]},
       {"s": "Trapbar", "f": 4, "a": ["hex bar", "Trapbaren", "Trapbarene", "Trapbarer", "Trapbaret", "hex baren", "hex barene", "hex barer", "hex baret"]},
@@ -200,7 +200,7 @@
       {"s": "Tau", "f": 5, "a": ["tricepstau", "tricepsrep", "Taua", "Tauen", "Tauene", "Tauer", "Tauet", "tricepstauen", "tricepstauene", "tricepstauer", "tricepstauet", "tricepsrepen", "tricepsrepene", "tricepsreper", "tricepsrepet"]}
     ],
     "feil": ["klatrevegg", "skiheis", "badstue", "sauna", "badstu", "badstua", "badstuene", "saunaene", "badstuen", "garderobe", "garderobeskap", "skap", "hengelås", "garderoba", "garderobene", "garderobeskapen", "dusj", "dusjen", "dusja", "dusjene", "dusjer", "dusjet", "dusjenen", "resepsjon", "resepsjonist", "adgangsbrikke", "brikke", "resepsjonen", "resepsjonene", "resepsjoner", "personlig trener", "pt", "instruktør", "trener", "personlig tren", "personlig trenen", "personlig treneren", "musikk", "høyttaler", "høyttalere", "headset", "ørepropper", "airpods", "musikken", "garderobeskapet"],
-    "kilde": "Redaksjonell liste over vanlig utstyr på treningssentre. 2026-12-27"
+    "kilde": "Redaksjonell liste over vanlig utstyr på treningssentre. 2026-12-27. Tillegg: fitwill.app/no (lårcurl). 2026-12-28"
   },
   {
     "id": "trening-004",
@@ -610,7 +610,7 @@
       {"s": "Seiling", "f": 1, "a": ["seile", "Seilingen", "Seilingene", "Seilinger", "Seilinget", "seila", "seilene"]},
       {"s": "Surfing", "f": 1, "a": ["bølgesurfing", "Surfingen", "Surfingene", "Surfinger", "Surfinget", "bølgesurfingen", "bølgesurfingene", "bølgesurfinger", "bølgesurfinget"]},
       {"s": "Vannpolo", "f": 2, "a": ["Vannpoloene"]},
-      {"s": "Stuping", "f": 2, "a": ["dødsing", "døds", "Stupingen", "Stupingene", "Stupinger", "Stupinget", "dødsingen", "dødsingene", "dødsinger", "dødsinget", "dødsa", "dødsen", "dødsene", "dødser", "dødset"]},
+      {"s": "Stuping", "f": 2, "a": ["dødsing", "døds", "Stupingen", "Stupingene", "Stupinger", "Stupinget", "dødsingen", "dødsingene", "dødsinger", "dødsinget", "dødsa", "dødsen", "dødsene", "dødser", "dødset", "stup"]},
       {"s": "Vannski", "f": 2, "a": ["vannskikjøring", "Vannskien", "Vannskiene", "Vannskier", "Vannskiet", "vannskikjøringen", "vannskikjøringene", "vannskikjøringer", "vannskikjøringet"]},
       {"s": "Dykking", "f": 2, "a": ["fridykking", "apné", "sportsdykking", "Dykkingen", "Dykkingene", "Dykkinger", "Dykkinget", "fridykkingen", "fridykkingene", "fridykkinger", "fridykkinget", "apnéa", "apnéen", "apnéene", "apnéer", "apnéet", "sportsdykkingen", "sportsdykkingene", "sportsdykkinger", "sportsdykkinget"]},
       {"s": "Kunstsvømming", "f": 3, "a": ["synkronsvømming", "synkron", "Kunstsvømmingen", "Kunstsvømmingene", "Kunstsvømminger", "Kunstsvømminget", "synkronsvømmingen", "synkronsvømmingene", "synkronsvømminger", "synkronsvømminget", "synkronen", "synkronene", "synkroner", "synkronet"]},
@@ -627,10 +627,11 @@
       {"s": "Sportsfiske", "f": 4, "a": ["fiske", "Sportsfiska", "Sportsfiskene", "fiska", "fiskene"]},
       {"s": "Motorbåtsport", "f": 5, "a": ["båtracing", "powerboat", "Motorbåtsporten", "Motorbåtsportene", "Motorbåtsporter", "Motorbåtsportet", "båtracingen", "båtracingene", "båtracinger", "båtracinget", "powerboaten", "powerboatene", "powerboater", "powerboatet"]},
       {"s": "Undervannshockey", "f": 5, "a": ["Undervannshockeyen", "Undervannshockeyene", "Undervannshockeyer", "Undervannshockeyet"]},
-      {"s": "Isbading", "f": 4, "a": ["vinterbading", "bading", "Isbadingen", "Isbadingene", "Isbadinger", "Isbadinget", "vinterbadingen", "vinterbadingene", "vinterbadinger", "vinterbadinget", "badingen", "badingene", "badinger", "badinget"]}
+      {"s": "Isbading", "f": 4, "a": ["vinterbading", "bading", "Isbadingen", "Isbadingene", "Isbadinger", "Isbadinget", "vinterbadingen", "vinterbadingene", "vinterbadinger", "vinterbadinget", "badingen", "badingene", "badinger", "badinget"]},
+      {"s": "Bodyboard", "f": 4, "a": ["bodyboarding"]}
     ],
     "feil": ["skøyter", "curling"],
-    "kilde": "Vannidretter; redaksjonell liste. 2026-12-27"
+    "kilde": "Vannidretter; redaksjonell liste. 2026-12-27. Tillegg: snl.no «stuping», no.wikipedia «Kroppssurfing». 2026-12-28"
   },
   {
     "id": "trening-015",

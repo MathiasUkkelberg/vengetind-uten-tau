@@ -4,6 +4,9 @@
 /** Highest sample the output can ever have: -1.4 dBFS. */
 export const TAK = 0.85;
 
+/** AudioParams throw on NaN and Infinity, so every number is checked before anything is made. */
+export const endelig = (...tall: number[]): boolean => tall.every(Number.isFinite);
+
 export interface Graf {
   ctx: BaseAudioContext;
   effekter: GainNode;
@@ -87,6 +90,7 @@ export interface Tone extends Konvolutt {
 }
 
 export function tone(g: Graf, o: Tone): void {
+  if (!endelig(o.t, o.varighet, o.styrke, o.anslag ?? 0, o.f, o.til ?? 0, ...(o.vibrato ?? []))) return;
   const slutt = o.t + o.varighet;
   const osc = g.ctx.createOscillator();
   osc.type = o.form ?? 'sine';
@@ -115,6 +119,7 @@ export interface Sus extends Konvolutt {
 
 /** Filtered noise. */
 export function sus(g: Graf, o: Sus): void {
+  if (!endelig(o.t, o.varighet, o.styrke, o.anslag ?? 0, o.f, o.til ?? 0, o.q ?? 1)) return;
   const slutt = o.t + o.varighet;
   const kilde = g.ctx.createBufferSource();
   kilde.buffer = g.stoy;

@@ -1,7 +1,7 @@
 // Everything that follows the state rather than single events: wind, rain, the body and the music.
 // All of it is derived from Tilstand, so it is right after a reload and after a protest.
 import { TOPP_MOH, type Tilstand } from '../contracts';
-import { sus, tone, type Graf } from './graf';
+import { endelig, sus, tone, type Graf } from './graf';
 import { lagMusikk } from './musikk';
 
 export interface Niva {
@@ -18,12 +18,14 @@ export interface Niva {
 
 const mellom = (a: number, b: number, andel: number): number => a + (b - a) * Math.min(1, Math.max(0, andel));
 
+const tall = (x: number): number => (Number.isFinite(x) ? x : 0);
+
 /** Pure: what the mountain and the body should sound like. `t` null = start screen. */
 export function niva(t: Tilstand | null): Niva {
   if (!t) return { vind: 0.1, vindF: 380, ul: 0, regn: 0, puls: 0, pulsStyrke: 0, lag: 1 };
-  const hoyde = (t.moh - 526) / (TOPP_MOH - 526);
+  const hoyde = tall((t.moh - 526) / (TOPP_MOH - 526));
   // The last 40 % before the storm: the wind tells you before the number does.
-  const paVei = t.vatt ? 1 : Math.min(1, Math.max(0, (t.minutter / t.uvaerMin - 0.6) / 0.4));
+  const paVei = t.vatt ? 1 : Math.min(1, Math.max(0, (tall(t.minutter / t.uvaerMin) - 0.6) / 0.4));
   const klatrer = t.fase === 'velgGrep' || t.fase === 'svarer';
   const trett = klatrer && t.pumpe >= 50 ? (t.pumpe - 50) / 50 : -1;
   return {
@@ -34,7 +36,7 @@ export function niva(t: Tilstand | null): Niva {
     puls: trett < 0 ? 0 : mellom(0.95, 0.46, trett),
     pulsStyrke: trett < 0 ? 0 : mellom(0.22, 0.45, trett),
     // A fall leaves only the wind.
-    lag: t.resultat?.utfall === 'falt' ? 0 : Math.min(6, t.seksjon + 1),
+    lag: t.resultat?.utfall === 'falt' ? 0 : Math.min(6, tall(t.seksjon) + 1),
   };
 }
 
@@ -77,6 +79,8 @@ export function lagBakgrunn(g: Graf): Bakgrunn {
 
   return {
     oppdater(t, nu, horisont = 0.15) {
+      // A bad time stored in nesteSlag or in the music would silence them for good.
+      if (!endelig(nu, horisont)) return;
       const n = niva(t);
       // Two slow waves that never line up make gusts.
       const kast = 1 + 0.28 * Math.sin(nu * 0.61) + 0.18 * Math.sin(nu * 1.73 + 2);
@@ -90,8 +94,8 @@ export function lagBakgrunn(g: Graf): Bakgrunn {
         nesteSlag = nestePust = 0;
         inn = true;
       } else {
-        if (nesteSlag < nu) nesteSlag = nu + 0.02;
-        if (nestePust < nu) nestePust = nu + 0.25;
+        if (nesteSlag < nu || nesteSlag > nu + horisont + 2) nesteSlag = nu + 0.02;
+        if (nestePust < nu || nestePust > nu + horisont + 2) nestePust = nu + 0.25;
         while (nesteSlag < nu + horisont) {
           hjerte(nesteSlag, n.pulsStyrke);
           nesteSlag += n.puls;

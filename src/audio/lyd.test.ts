@@ -8,16 +8,37 @@ import { lagLyd } from './index';
 let startet = 0;
 let laget: FalskContext[] = [];
 
+/** Like WebKit: a number that is not finite is a TypeError. */
+function krevEndelig(...xs: unknown[]): void {
+  if (xs.some((x) => x !== undefined && !Number.isFinite(x))) throw new TypeError('The provided value is non-finite');
+}
+
+interface FalskParam { value: number; mal: number | undefined }
+interface FalskNode { gain: FalskParam }
+
+function param() {
+  let verdi = 0;
+  const p = {
+    mal: undefined as number | undefined,
+    get value() { return verdi; },
+    set value(v: number) { krevEndelig(v); verdi = v; },
+    setValueAtTime: (...a: number[]) => krevEndelig(...a),
+    linearRampToValueAtTime: (...a: number[]) => krevEndelig(...a),
+    exponentialRampToValueAtTime: (...a: number[]) => krevEndelig(...a),
+    setTargetAtTime: (...a: number[]) => { krevEndelig(...a); p.mal = a[0]; },
+  };
+  return p;
+}
+
 /** Accepts every call a Web Audio node gets and counts started sources. */
-function node(): unknown {
-  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
+function node() {
   return {
     gain: param(), frequency: param(), Q: param(), detune: param(), threshold: param(), knee: param(), ratio: param(),
     attack: param(), release: param(),
     connect: (til: unknown) => til,
     disconnect() {},
-    start: () => { startet++; },
-    stop() {},
+    start: (...a: number[]) => { krevEndelig(...a); startet++; },
+    stop: (...a: number[]) => krevEndelig(...a),
   };
 }
 
@@ -26,8 +47,9 @@ class FalskContext {
   sampleRate = 8000;
   state = 'suspended';
   destination = {};
+  gains: FalskNode[] = [];
   constructor() { laget.push(this); }
-  createGain = node;
+  createGain = () => { const n = node(); this.gains.push(n); return n; };
   createOscillator = node;
   createBiquadFilter = node;
   createBufferSource = node;
@@ -58,7 +80,10 @@ const start = () => {
   return lagLyd();
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('lyd', () => {
   it('makes nothing before the first tap', () => {
@@ -132,7 +157,118 @@ describe('lyd', () => {
   });
 });
 
+describe('lyd never throws into the page', () => {
+  const dokument = () => ({ hidden: false, lytter: () => {}, addEventListener(_: string, f: () => void) { this.lytter = f; }, removeEventListener() {} });
+
+  it('skips a broken clock and recovers from it', () => {
+    vi.useFakeTimers();
+    const dok = dokument();
+    vi.stubGlobal('document', dok);
+    const lyd = start();
+    lyd.laasOpp();
+    const ctx = laget[0]!;
+    const [effekter, musikk, hoved] = ctx.gains as [FalskNode, FalskNode, FalskNode];
+    const hard = tilstand({ pumpe: 90 });
+
+    [NaN, Infinity].forEach((ødelagt, i) => {
+      ctx.currentTime = 10 * i + 1;
+      lyd.hendelse(HENDELSER.at(-1)!, hard);      // a fall in progress
+      lyd.settDempet(true);
+      expect(hoved.gain.mal).toBe(0);
+
+      ctx.currentTime = ødelagt;
+      const for_ = startet;
+      expect(() => {
+        lyd.settDempet(false);
+        lyd.settVolum('effekter', 0.5 - i / 10);
+        lyd.settVolum('musikk', 0.3 - i / 10);
+        lyd.laasOpp();
+        for (const h of HENDELSER) lyd.hendelse(h, hard);
+        lyd.ramme!(0.016, hard);
+        lyd.ramme!(0.016, null);
+        dok.hidden = true;
+        dok.lytter();
+        dok.hidden = false;
+        dok.lytter();
+        vi.advanceTimersByTime(500);
+      }).not.toThrow();
+      expect(startet).toBe(for_);
+
+      ctx.currentTime = 10 * i + 5;
+      lyd.ramme!(0.016, hard);
+      expect(startet, 'heartbeat is back').toBeGreaterThan(for_);
+      expect(hoved.gain.mal).toBe(1);
+      expect(effekter.gain.mal).toBeCloseTo((0.5 - i / 10) ** 2);
+      expect(musikk.gain.mal).toBeCloseTo((0.3 - i / 10) ** 2);
+      const etter = startet;
+      lyd.hendelse(HENDELSER[2]!, hard);
+      expect(startet).toBeGreaterThan(etter);
+    });
+    vi.useRealTimers();
+  });
+
+  it('starts over when the clock goes back', () => {
+    const lyd = start();
+    lyd.laasOpp();
+    const hard = tilstand({ pumpe: 90 });
+    laget[0]!.currentTime = 100;
+    lyd.ramme!(0.016, hard);
+    laget[0]!.currentTime = 1;
+    const for_ = startet;
+    lyd.ramme!(0.016, hard);
+    expect(startet).toBeGreaterThan(for_);
+  });
+
+  it('builds again after the graph failed once', () => {
+    let feil = true;
+    class Skjor extends FalskContext {
+      createDynamicsCompressor = () => {
+        if (feil) throw new Error('nei');
+        return node();
+      };
+    }
+    const lyd = start();
+    vi.stubGlobal('AudioContext', Skjor);
+    expect(() => lyd.laasOpp()).not.toThrow();
+    expect(laget[0]!.state).toBe('closed');
+    feil = false;
+    lyd.laasOpp();
+    expect(laget).toHaveLength(2);
+    lyd.hendelse(HENDELSER[0]!, tilstand());
+    expect(startet).toBeGreaterThan(0);
+  });
+
+  it('swallows a context that throws on resume, suspend and close', () => {
+    vi.useFakeTimers();
+    const dok = dokument();
+    vi.stubGlobal('document', dok);
+    const lyd = start();
+    lyd.laasOpp();
+    const ctx = laget[0]!;
+    const nei = () => { throw new Error('nei'); };
+    Object.assign(ctx, { resume: nei, suspend: nei, close: nei, state: 'interrupted' });
+    expect(() => {
+      lyd.laasOpp();
+      lyd.settDempet(true);
+      vi.advanceTimersByTime(200);
+      lyd.settDempet(false);
+      dok.hidden = true;
+      dok.lytter();
+      dok.hidden = false;
+      dok.lytter();
+      lyd.avslutt!();
+    }).not.toThrow();
+    vi.useRealTimers();
+  });
+});
+
 describe('levels follow the state', () => {
+  it('stays finite for a state with broken numbers', () => {
+    for (const o of [{ uvaerMin: 0 }, { minutter: NaN }, { moh: NaN }, { moh: Infinity }, { pumpe: Infinity }, { seksjon: NaN }]) {
+      const n = niva(tilstand(o));
+      expect(Object.values(n).every(Number.isFinite), `${Object.entries(o)} ${JSON.stringify(n)}`).toBe(true);
+    }
+  });
   it('adds heartbeat from pump 50, faster as it fills, and not on a ledge', () => {
     expect(niva(tilstand({ pumpe: 49 })).puls).toBe(0);
     const halv = niva(tilstand({ pumpe: 50 })).puls;

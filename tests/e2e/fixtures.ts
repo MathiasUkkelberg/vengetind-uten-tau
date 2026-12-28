@@ -9,7 +9,7 @@ export const test = base.extend<{ guard: void }>({
       page.on('console', (m) => {
         if (m.type() === 'error') problems.push(`console: ${m.text()}`);
       });
-      page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+      page.on('pageerror', (e) => problems.push(`page error: ${e.name}: ${e.message}\n${e.stack ?? '(no stack)'}`));
       page.on('request', (r) => {
         const url = new URL(r.url());
         if (url.protocol.startsWith('http') && url.origin !== origin) problems.push(`other domain: ${r.url()}`);

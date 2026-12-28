@@ -1,5 +1,5 @@
 // One function per sound. Each schedules itself from `t` on the effects bus (or `ut`).
-import { klunk, skalatone, sus, tone, type Graf } from './graf';
+import { endelig, klunk, skalatone, sus, tone, type Graf } from './graf';
 
 /** A short knock on stone. */
 function stein(g: Graf, t: number, styrke: number, f = 1400, ut?: AudioNode): void {
@@ -154,6 +154,7 @@ export function fump(g: Graf, t: number, ut?: AudioNode): void {
  * and the last syllable goes up, because she has an opinion.
  */
 export function geit(g: Graf, t: number, ut: AudioNode = g.effekter): void {
+  if (!endelig(t)) return;
   const stavelse = (start: number, varighet: number, fra: number, til: number, styrke: number) => {
     const slutt = start + varighet;
     const osc = g.ctx.createOscillator();

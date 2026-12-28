@@ -694,7 +694,7 @@
     font-size: 0.8125rem;
   }
   /* The line of talk goes first: with a message and the step count there is no room for it. */
-  .panel:has(.melding[data-type]):has(.steg-igjen:not(:empty)) .replikk {
+  .panel:has(.melding[data-type]):has(.steg-igjen:not(:empty):not([hidden])) .replikk {
     display: none;
   }
   .steg-igjen {

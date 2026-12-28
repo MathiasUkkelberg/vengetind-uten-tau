@@ -757,13 +757,13 @@
     "tekst": "Nevn et av skredproblemene Varsom varsler om",
     "svar": [
       {"s": "Nysnø", "f": 1, "a": ["nysnøflak", "nysnø flakskred", "nysnø løssnøskred", "nysnøskred", "Nysnøene", "nysnøflaken", "nysnøflakene", "nysnøflaker", "nysnøflaket", "nysnø flakskreden", "nysnø flakskredene", "nysnø flakskreder", "nysnø flakskredet", "nysnø løssnøskreden", "nysnø løssnøskredene", "nysnø løssnøskreder", "nysnø løssnøskredet", "nysnøskreden", "nysnøskredene", "nysnøskreder", "nysnøskredet", "løssnø", "løssnøskred", "løssnøen", "tørre løssnøskred"]},
-      {"s": "Fokksnø", "f": 2, "a": ["fokksnøflak", "fokksnøskred", "vindtransportert snø", "drivsnø", "flaksnø", "Fokksnøene", "fokksnøflaken", "fokksnøflakene", "fokksnøflaker", "fokksnøflaket", "fokksnøskreden", "fokksnøskredene", "fokksnøskreder", "fokksnøskredet", "vindtransportert snøene", "drivsnøene", "flaksnøene"]},
+      {"s": "Fokksnø", "f": 2, "a": ["fokksnøflak", "fokksnøskred", "vindtransportert snø", "drivsnø", "flaksnø", "Fokksnøene", "fokksnøflaken", "fokksnøflakene", "fokksnøflaker", "fokksnøflaket", "fokksnøskreden", "fokksnøskredene", "fokksnøskreder", "fokksnøskredet", "vindtransportert snøene", "drivsnøene", "flaksnøene", "vindpakket snø"]},
       {"s": "Vedvarende svakt lag", "f": 3, "a": ["svakt lag", "svake lag", "vedvarende svake lag", "vedvarende svakheter", "kantkorn", "vedvarende lag", "Vedvarende svakt lagen", "Vedvarende svakt lagene", "Vedvarende svakt lager", "Vedvarende svakt laget", "svakt lagen", "svakt lagene", "svakt lager", "svakt laget", "svake lagen", "svake lagene", "svake lager", "svake laget", "vedvarende svake lagen", "vedvarende svake lagene", "vedvarende svake lager", "vedvarende svake laget", "vedvarende svakhet", "vedvarende svakheten", "vedvarende svakheteren", "vedvarende svakheteret", "vedvarende svakheterne", "kantkornen", "kantkornene", "kantkorner", "kantkornet", "vedvarende lagen", "vedvarende lagene", "vedvarende lager", "vedvarende laget", "dypt vedvarende svakt lag", "dypt vedvarende svake lag", "dypt svakt lag", "nedfokket svakt lag", "nysnødekt svakt lag"]},
-      {"s": "Våt snø", "f": 2, "a": ["våtsnøskred", "våte skred", "våt snø flakskred", "våt snø løssnøskred", "Våt snøene", "våtsnøskreden", "våtsnøskredene", "våtsnøskreder", "våtsnøskredet", "våte skreden", "våte skredene", "våte skreder", "våte skredet", "våt snø flakskreden", "våt snø flakskredene", "våt snø flakskreder", "våt snø flakskredet", "våt snø løssnøskreden", "våt snø løssnøskredene", "våt snø løssnøskreder", "våt snø løssnøskredet", "våte flakskred", "våte løssnøskred", "vått flakskred", "vått løssnøskred", "våte snøskred", "våte løssnøskredene"]},
+      {"s": "Våt snø", "f": 2, "a": ["våtsnøskred", "våte skred", "våt snø flakskred", "våt snø løssnøskred", "Våt snøene", "våtsnøskreden", "våtsnøskredene", "våtsnøskreder", "våtsnøskredet", "våte skreden", "våte skredene", "våte skreder", "våte skredet", "våt snø flakskreden", "våt snø flakskredene", "våt snø flakskreder", "våt snø flakskredet", "våt snø løssnøskreden", "våt snø løssnøskredene", "våt snø løssnøskreder", "våt snø løssnøskredet", "våte flakskred", "våte løssnøskred", "vått flakskred", "vått løssnøskred", "våte snøskred", "våte løssnøskredene", "våt løssnø"]},
       {"s": "Glideskred", "f": 4, "a": ["glidskred", "glidesprekk", "Glideskreden", "Glideskredene", "Glideskreder", "Glideskredet", "glidskreden", "glidskredene", "glidskreder", "glidskredet", "glidesprekken", "glidesprekkene", "glidesprekker", "glidesprekket"]}
     ],
     "feil": ["sørpeskred", "jordskred", "steinskred", "skavl", "snøskred"],
-    "kilde": "Varsom.no «Snøskredproblemer» og NVEs skredkort. 2026-12-27"
+    "kilde": "Varsom.no «Snøskredproblemer» og NVEs skredkort. 2026-12-27. Tillegg: Varsom «Våt snø (løssnøskred)». 2026-12-28"
   },
   {
     "id": "ski-019",
@@ -774,16 +774,17 @@
       {"s": "Ferske skred", "f": 1, "a": ["ferske snøskred", "nye skred", "skredaktivitet", "ferskt skred", "skred i nærheten", "andre skred"]},
       {"s": "Drønn", "f": 3, "a": ["drønnelyder", "drønn i snøen", "whumpf", "vumf", "drønning", "lyder i snøen"]},
       {"s": "Ferske sprekker", "f": 2, "a": ["sprekker", "skytende sprekker", "sprekker i snøen", "sprekkdannelser"]},
-      {"s": "Stort snøfall", "f": 1, "a": ["mye nysnø", "snøfall", "nysnø", "store snømengder", "kraftig snøfall", "mye snø"]},
-      {"s": "Rask temperaturstigning", "f": 3, "a": ["temperaturstigning", "solvarme", "mildvær", "varmegrader", "raskt varmere", "temperaturøkning", "rask oppvarming", "varme"]},
-      {"s": "Fersk vindtransportert snø", "f": 2, "a": ["vindtransportert snø", "fokksnø", "vind", "vindtransport", "sterk vind", "drivsnø", "fersk fokksnø", "ny fokksnø", "fersk vindpakket snø"]},
+      {"s": "Stort snøfall", "f": 1, "a": ["mye nysnø", "snøfall", "nysnø", "store snømengder", "kraftig snøfall", "mye snø", "mye snø på kort tid", "mye nedbør"]},
+      {"s": "Rask temperaturstigning", "f": 3, "a": ["temperaturstigning", "solvarme", "mildvær", "varmegrader", "raskt varmere", "temperaturøkning", "rask oppvarming", "varme", "rask temperaturøkning", "plutselig temperaturstigning"]},
+      {"s": "Fersk vindtransportert snø", "f": 2, "a": ["vindtransportert snø", "fokksnø", "vind", "vindtransport", "sterk vind", "drivsnø", "fersk fokksnø", "ny fokksnø", "fersk vindpakket snø", "mye vind"]},
       {"s": "Snøfokk", "f": 4, "a": ["fokk"]},
       {"s": "Svake lag", "f": 4, "a": ["svakt lag", "vedvarende svakt lag"]},
       {"s": "Regn", "f": 3, "a": ["regnvær", "regn på snø", "nedbør som regn"]},
-      {"s": "Snøballer som ruller", "f": 5, "a": ["snøballer", "snøball", "rulleballer", "rulleklumper", "snørull", "snøruller", "snøballer og rulleklumper"]}
+      {"s": "Snøballer som ruller", "f": 5, "a": ["snøballer", "snøball", "rulleballer", "rulleklumper", "snørull", "snøruller", "snøballer og rulleklumper", "rullende snøballer", "snøhjul"]},
+      {"s": "Våt og myk snøoverflate", "f": 4, "a": ["våt snø", "gjennomvåt snø", "bløt snø", "våt snøoverflate"]}
     ],
     "feil": ["kulde", "tåke"],
-    "kilde": "NVE/Varsom skredkort (faretegn og ferdselsråd). 2026-12-27"
+    "kilde": "NVE/Varsom skredkort (faretegn og ferdselsråd). 2026-12-27. Tillegg: Varsom «Faretegn» og «Våt snø (løssnøskred)». 2026-12-28"
   },
   {
     "id": "ski-020",
@@ -791,9 +792,9 @@
     "grep": "mikro",
     "tekst": "Nevn en type skiheis",
     "svar": [
-      {"s": "Stolheis", "f": 1, "a": ["sittelift", "ekspressheis", "express", "Stolheisen", "Stolheisene", "Stolheiser", "Stolheiset", "sitteliften", "sitteliftene", "sittelifter", "sitteliftet", "ekspressheisen", "ekspressheisene", "ekspressheiser", "ekspressheiset", "expressen", "expressene", "expresser", "expresset"]},
+      {"s": "Stolheis", "f": 1, "a": ["sittelift", "ekspressheis", "express", "Stolheisen", "Stolheisene", "Stolheiser", "Stolheiset", "sitteliften", "sitteliftene", "sittelifter", "sitteliftet", "ekspressheisen", "ekspressheisene", "ekspressheiser", "ekspressheiset", "expressen", "expressene", "expresser", "expresset", "toseter", "toseters stolheis", "toseter stolheis", "firseter", "firseters stolheis", "firseter stolheis", "seksseter", "seksseters stolheis", "seksseter stolheis", "2-seter", "2-seters stolheis", "2-seter stolheis", "4-seter", "4-seters stolheis", "4-seter stolheis", "6-seter", "6-seters stolheis", "6-seter stolheis", "treseter", "treseters stolheis", "treseter stolheis", "3-seter", "3-seters stolheis", "3-seter stolheis", "8-seter", "8-seters stolheis", "8-seter stolheis", "åtteseter", "åtteseters stolheis", "åtteseter stolheis"]},
       {"s": "T-krok", "f": 2, "a": ["t-krokheis", "ankerheis", "krokheis", "T-kroken", "T-krokene", "T-kroker", "T-kroket", "t-krokheisen", "t-krokheisene", "t-krokheiser", "t-krokheiset", "ankerheisen", "ankerheisene", "ankerheiser", "ankerheiset", "krokheisen", "krokheisene", "krokheiser", "krokheiset"]},
-      {"s": "Tallerkenheis", "f": 2, "a": ["tallerken", "knappheis", "pommesheis", "skålheis", "Tallerkenheisen", "Tallerkenheisene", "Tallerkenheiser", "Tallerkenheiset", "tallerkenen", "tallerkenene", "tallerkener", "tallerkenet", "knappheisen", "knappheisene", "knappheiser", "knappheiset", "pommesheisen", "pommesheisene", "pommesheiser", "pommesheiset", "skålheisen", "skålheisene", "skålheiser", "skålheiset"]},
+      {"s": "Tallerkenheis", "f": 2, "a": ["tallerken", "knappheis", "pommesheis", "skålheis", "Tallerkenheisen", "Tallerkenheisene", "Tallerkenheiser", "Tallerkenheiset", "tallerkenen", "tallerkenene", "tallerkener", "tallerkenet", "knappheisen", "knappheisene", "knappheiser", "knappheiset", "pommesheisen", "pommesheisene", "pommesheiser", "pommesheiset", "skålheisen", "skålheisene", "skålheiser", "skålheiset", "tallerkentrekk"]},
       {"s": "Gondolbane", "f": 2, "a": ["gondol", "gondolheis", "Gondolbana", "Gondolbanene", "gondolen", "gondolene", "gondoler", "gondolet", "gondolheisen", "gondolheisene", "gondolheiser", "gondolheiset"]},
       {"s": "Rullebånd", "f": 3, "a": ["bånd", "båndheis", "transportbånd", "magic carpet", "Rullebånden", "Rullebåndene", "Rullebånder", "Rullebåndet", "bånda", "bånden", "båndene", "bånder", "båndet", "båndheisen", "båndheisene", "båndheiser", "båndheiset", "transportbånden", "transportbåndene", "transportbånder", "transportbåndet", "magic carpeten", "magic carpetene", "magic carpeter", "magic carpetet"]},
       {"s": "Taubane", "f": 3, "a": ["kabinbane", "pendelbane", "Taubana", "Taubanene", "kabinbana", "kabinbanene", "pendelbana", "pendelbanene"]},
@@ -803,7 +804,7 @@
       {"s": "Barneheis", "f": 4, "a": ["barneheisen", "barneheiser", "barneheisene", "barnetrekk", "barneskitrekk"]}
     ],
     "feil": ["ski", "staver"],
-    "kilde": "Heistyper i norske alpinanlegg; redaksjonell liste. 2026-12-27"
+    "kilde": "Heistyper i norske alpinanlegg; redaksjonell liste. 2026-12-27. Tillegg: no.wikipedia «Skitrekk», regjeringen.no veileder for alpinanlegg. 2026-12-28"
   },
   {
     "id": "ski-021",
@@ -811,16 +812,16 @@
     "grep": "mikro",
     "tekst": "Nevn en øvelse i alpint",
     "svar": [
-      {"s": "Slalåm", "f": 1},
+      {"s": "Slalåm", "f": 1, "a": ["SL"]},
       {"s": "Storslalåm", "f": 1, "a": ["storslalom", "gs"]},
-      {"s": "Utfor", "f": 1},
-      {"s": "Super-G", "f": 2, "a": ["super-storslalåm"]},
+      {"s": "Utfor", "f": 1, "a": ["DH"]},
+      {"s": "Super-G", "f": 2, "a": ["super-storslalåm", "SG"]},
       {"s": "Kombinasjon", "f": 3, "a": ["alpin kombinasjon", "superkombinasjon"]},
       {"s": "Parallellslalåm", "f": 3, "a": ["parallell", "parallell storslalåm", "city event", "cityevent", "City Event"]},
       {"s": "Lagkonkurranse", "f": 3, "a": ["lagkonkurransen", "mixed lag", "parallell lagkonkurranse", "lagparallell"]},
       {"s": "Lagkombinasjon", "f": 3, "a": ["lagkombinert"]}
     ],
     "feil": ["skicross", "hopp", "langrenn", "skiskyting", "kombinert"],
-    "kilde": "Øvelser i alpint; redaksjonell liste. 2026-12-27"
+    "kilde": "Øvelser i alpint; redaksjonell liste. 2026-12-27. Tillegg: en.wikipedia «FIS Alpine Ski World Cup» (forkortelser). 2026-12-28"
   }
 ]

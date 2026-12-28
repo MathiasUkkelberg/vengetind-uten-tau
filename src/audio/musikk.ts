@@ -66,7 +66,7 @@ export function lagMusikk(g: Graf) {
         slag = 0;
         return;
       }
-      if (neste < nu) neste = nu + 0.05;
+      if (neste < nu || neste > nu + horisont + 5) neste = nu + 0.05;
       while (neste < nu + horisont) {
         const [steg, slagtall] = TEMA[note]!;
         const lengde = slagtall * SLAG;
